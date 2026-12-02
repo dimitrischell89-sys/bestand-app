@@ -296,6 +296,41 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean sendFile(String name, String b64, String mime, String email, String subject) {
+            try {
+                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                File dir = new File(getCacheDir(), "export");
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, name);
+                try (FileOutputStream os = new FileOutputStream(f)) {
+                    os.write(bytes);
+                }
+                final Uri uri = FileProvider.getUriForFile(MainActivity.this, AUTH, f);
+                runOnUiThread(() -> {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType(mime);
+                    i.putExtra(Intent.EXTRA_STREAM, uri);
+                    i.putExtra(Intent.EXTRA_SUBJECT, subject);
+                    i.putExtra(Intent.EXTRA_TEXT, subject);
+                    if (email != null && email.contains("@")) {
+                        i.putExtra(Intent.EXTRA_EMAIL, new String[]{email.trim()});
+                    }
+                    i.setClipData(android.content.ClipData.newRawUri(name, uri));
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    try {
+                        startActivity(Intent.createChooser(i, "Отправить " + name));
+                    } catch (Exception e) {
+                        toast("Нет приложения для отправки");
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                toast("Ошибка: " + e.getMessage());
+                return false;
+            }
+        }
+
+        @JavascriptInterface
         public boolean shareFile(String name, String b64, String mime) {
             try {
                 byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
