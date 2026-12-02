@@ -1,0 +1,323 @@
+package de.bestand.profile;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+public class MainActivity extends Activity {
+
+    private static final int REQ_CAMERA = 1;
+    private static final int REQ_PICK = 2;
+    private static final String AUTH = "de.bestand.profile.files";
+    private static final String REPO = "dimitrischell89-sys/bestand-app";
+
+    private WebView web;
+    private ValueCallback<Uri[]> pending;
+    private Uri cameraUri;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        web = new WebView(this);
+        setContentView(web);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setTextZoom(100);
+
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebViewClient(new WebViewClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                if (pending != null) pending.onReceiveValue(null);
+                pending = callback;
+                boolean image = false;
+                String[] types = params.getAcceptTypes();
+                if (types != null) for (String t : types) if (t != null && t.startsWith("image")) image = true;
+                if (params.isCaptureEnabled() && image) {
+                    if (openCamera()) return true;
+                }
+                try {
+                    Intent i = params.createIntent();
+                    startActivityForResult(Intent.createChooser(i, null), REQ_PICK);
+                } catch (Exception e) {
+                    pending = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+
+        if (savedInstanceState != null) web.restoreState(savedInstanceState);
+        else web.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    private boolean openCamera() {
+        try {
+            File dir = new File(getCacheDir(), "camera");
+            if (!dir.exists()) dir.mkdirs();
+            File f = new File(dir, "photo_" + System.currentTimeMillis() + ".jpg");
+            cameraUri = FileProvider.getUriForFile(this, AUTH, f);
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            i.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri);
+            i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(i, REQ_CAMERA);
+            return true;
+        } catch (Exception e) {
+            cameraUri = null;
+            return false;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (pending == null) return;
+        Uri[] result = null;
+        if (resultCode == RESULT_OK) {
+            if (requestCode == REQ_CAMERA && cameraUri != null) {
+                result = new Uri[]{cameraUri};
+            } else if (requestCode == REQ_PICK && data != null) {
+                if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                    result = new Uri[]{data.getClipData().getItemAt(0).getUri()};
+                } else if (data.getData() != null) {
+                    result = new Uri[]{data.getData()};
+                }
+            }
+        }
+        pending.onReceiveValue(result);
+        pending = null;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        web.saveState(outState);
+    }
+
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("window.appBack?String(appBack()):'false'", value -> {
+            if (!"\"true\"".equals(value)) {
+                super.onBackPressed();
+            }
+        });
+    }
+
+    private long versionCode() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private void js(final String code) {
+        runOnUiThread(() -> web.evaluateJavascript(code, null));
+    }
+
+    private static String readAll(InputStream in) throws Exception {
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        return bo.toString("UTF-8");
+    }
+
+    private void toast(final String msg) {
+        runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show());
+    }
+
+    /** Called from the web page: window.Android.saveFile(name, base64, mime). */
+    private class Bridge {
+        @JavascriptInterface
+        public boolean saveFile(String name, String b64, String mime) {
+            try {
+                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                ContentResolver cr = getContentResolver();
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                v.put(MediaStore.Downloads.MIME_TYPE, mime);
+                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Bestand");
+                Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) return false;
+                try (OutputStream os = cr.openOutputStream(uri)) {
+                    if (os == null) return false;
+                    os.write(bytes);
+                }
+                final Uri openUri = uri;
+                runOnUiThread(() -> {
+                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    i.setDataAndType(openUri, mime);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    try {
+                        startActivity(Intent.createChooser(i, name));
+                    } catch (ActivityNotFoundException e) {
+                        toast("Сохранено в Загрузки/Bestand: " + name);
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                toast("Ошибка сохранения: " + e.getMessage());
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String version() {
+            return versionName();
+        }
+
+        @JavascriptInterface
+        public void checkUpdate() {
+            new Thread(() -> {
+                JSONObject r = new JSONObject();
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(
+                            "https://api.github.com/repos/" + REPO + "/releases/latest").openConnection();
+                    c.setRequestProperty("Accept", "application/vnd.github+json");
+                    c.setConnectTimeout(10000);
+                    c.setReadTimeout(15000);
+                    int code = c.getResponseCode();
+                    if (code != 200) throw new Exception("HTTP " + code);
+                    JSONObject o = new JSONObject(readAll(c.getInputStream()));
+                    String tag = o.getString("tag_name");
+                    long latest = Long.parseLong(tag.substring(tag.lastIndexOf('.') + 1));
+                    String url = "";
+                    JSONArray as = o.getJSONArray("assets");
+                    for (int i = 0; i < as.length(); i++) {
+                        JSONObject a = as.getJSONObject(i);
+                        if (a.getString("name").endsWith(".apk")) url = a.getString("browser_download_url");
+                    }
+                    r.put("ok", true);
+                    r.put("current", versionCode());
+                    r.put("latest", latest);
+                    r.put("name", tag.startsWith("v") ? tag.substring(1) : tag);
+                    r.put("url", url);
+                } catch (Exception e) {
+                    try {
+                        r.put("ok", false);
+                        r.put("error", String.valueOf(e.getMessage()));
+                    } catch (Exception ignored) {
+                    }
+                }
+                js("window.onUpdate&&onUpdate(" + r.toString() + ")");
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void installUpdate(final String url) {
+            new Thread(() -> {
+                try {
+                    if (!url.startsWith("https://github.com/" + REPO + "/releases/")) throw new Exception("bad url");
+                    File dir = new File(getCacheDir(), "update");
+                    if (!dir.exists()) dir.mkdirs();
+                    File f = new File(dir, "Bestand.apk");
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setInstanceFollowRedirects(true);
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(30000);
+                    int code = c.getResponseCode();
+                    if (code != 200) throw new Exception("HTTP " + code);
+                    long total = c.getContentLengthLong();
+                    try (InputStream in = c.getInputStream(); FileOutputStream os = new FileOutputStream(f)) {
+                        byte[] buf = new byte[16384];
+                        long done = 0;
+                        int last = -1, n;
+                        while ((n = in.read(buf)) > 0) {
+                            os.write(buf, 0, n);
+                            done += n;
+                            if (total > 0) {
+                                int pct = (int) (done * 100 / total);
+                                if (pct != last) {
+                                    last = pct;
+                                    js("window.onUpdateProgress&&onUpdateProgress(" + pct + ")");
+                                }
+                            }
+                        }
+                    }
+                    final Uri uri = FileProvider.getUriForFile(MainActivity.this, AUTH, f);
+                    runOnUiThread(() -> {
+                        Intent i = new Intent(Intent.ACTION_VIEW);
+                        i.setDataAndType(uri, "application/vnd.android.package-archive");
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        try {
+                            startActivity(i);
+                        } catch (Exception e) {
+                            toast("Не удалось открыть установщик: " + e.getMessage());
+                        }
+                        js("window.onUpdateProgress&&onUpdateProgress(-1)");
+                    });
+                } catch (Exception e) {
+                    js("window.onUpdateError&&onUpdateError(" + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public boolean shareFile(String name, String b64, String mime) {
+            try {
+                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                File dir = new File(getCacheDir(), "export");
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, name);
+                try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
+                    os.write(bytes);
+                }
+                final Uri uri = FileProvider.getUriForFile(MainActivity.this, AUTH, f);
+                runOnUiThread(() -> {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType(mime);
+                    i.putExtra(Intent.EXTRA_STREAM, uri);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(i, name));
+                });
+                return true;
+            } catch (Exception e) {
+                toast("Ошибка: " + e.getMessage());
+                return false;
+            }
+        }
+    }
+}

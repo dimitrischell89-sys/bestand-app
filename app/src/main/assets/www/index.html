@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bestand Profile</title>
+<style>
+/*
+VOICE: shop-floor tool, plain and fast, big targets for gloved thumbs.
+IDEA: a stock card from the warehouse rack, one card per profile with its cross-section.
+PICTURE: the black profile sections themselves, on white tiles, large.
+COLOUR and TYPE: aluminium grey ground, black ink, signal yellow for actions; Archivo wide.
+LAYOUT: sticky search on top, card list, sticky action bar at the bottom.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#e6e8eb,#121417);--card:light-dark(#fff,#1c1f23);--ink:light-dark(#111,#eceef0);--mute:light-dark(#5c636b,#9aa2ab);--line:light-dark(#cfd3d8,#2e3338);--y:#ffcc00;--red:#d0021b;--in:light-dark(#f4f5f7,#24282d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:var(--in);font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.pri{background:var(--y);color:#111}
+.dang{background:var(--red);color:#fff}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px max(4vw,12px) 10px;border-bottom:3px solid var(--ink)}
+.top{display:flex;align-items:center;gap:10px;max-width:900px;margin:auto}
+h1{margin:0;font-size:30px;line-height:1.05;font-stretch:118%;font-weight:800;flex:1}
+.sub{color:var(--mute);font-size:13px;max-width:900px;margin:2px auto 8px}
+.search{display:block;max-width:900px;margin:auto}
+.search input{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px;font-size:16px}
+main{max-width:900px;margin:auto;padding:12px max(4vw,12px);display:grid;gap:12px}
+.card{background:var(--card);border-radius:14px;padding:12px;display:grid;grid-template-columns:170px minmax(0,1fr);grid-template-rows:auto 1fr;gap:4px 14px;border:1px solid var(--line)}
+.card .pic{grid-row:1/3}.card .head{align-self:start}
+.pic{background:#fff;border-radius:8px;aspect-ratio:10/7;width:100%;object-fit:contain;border:1px solid #d9dde1;cursor:pointer}
+.head{display:flex;gap:8px;align-items:center}
+.nm{flex:1;font-size:21px;font-weight:800;font-stretch:112%;border:0;border-bottom:2px solid transparent;background:none;padding:4px 0;min-height:44px}
+.nm:focus{border-bottom-color:var(--y);outline:none}
+.more{width:44px;padding:0;font-size:22px;line-height:1}
+.rows{display:grid;gap:6px;margin-top:6px}
+.row{display:grid;grid-template-columns:76px 14px minmax(0,1fr) 44px;gap:6px;align-items:center}
+.row input{min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--in);padding:0 10px;font-size:17px;text-align:right;width:100%;font-variant-numeric:tabular-nums}
+.row .x{color:var(--mute);text-align:center}
+.row button{padding:0;width:44px;background:none;color:var(--mute);font-size:20px}
+.row.blank input{background:none;border-style:dashed}
+.lbl{display:grid;grid-template-columns:76px 14px minmax(0,1fr) 44px;gap:6px;font-size:12px;color:var(--mute)}
+.lbl span:nth-child(1),.lbl span:nth-child(3){text-align:right;padding-right:10px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--ink);padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom))}
+.bar div{max-width:900px;margin:auto;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
+.bar button{min-height:50px}
+.bar .sec{background:#3a3f45;color:#fff}
+.upd{max-width:900px;margin:10px auto 0;padding:10px 12px;background:var(--y);color:#111;border-radius:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:700;width:calc(100% - 2*max(4vw,12px))}
+.upd[hidden]{display:none}.upd button{background:#111;color:#fff}
+.note{max-width:900px;margin:0 auto;padding:0 max(4vw,12px);color:var(--mute);font-size:14px}
+.empty{text-align:center;color:var(--mute);padding:40px 0}
+.ov{position:fixed;inset:0;z-index:20;background:rgb(0 0 0/.55);display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:94vh;overflow:auto;display:grid;gap:10px}
+.sheet h2{margin:0;font-size:22px;font-stretch:112%}
+.sheet p{margin:0;color:var(--mute)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.list{display:grid;gap:8px}
+.frame{position:relative;background:#fff;border-radius:10px;overflow:hidden;border:3px solid var(--y);touch-action:none;cursor:grab}
+.frame canvas{display:block;width:100%;height:auto}
+.frame::after{content:"";position:absolute;inset:6%;border:1px dashed rgb(0 0 0/.25);pointer-events:none}
+.ctl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.ctl input[type=range]{width:100%;accent-color:#111;height:32px}
+.field{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.field input{min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--in);padding:0 12px;font-size:18px;color:var(--ink);font-weight:700}
+.pick{display:grid;place-items:center;gap:6px;min-height:150px;border:2px dashed var(--line);border-radius:12px;text-align:center;color:var(--mute);cursor:pointer;padding:16px}
+.pick b{color:var(--ink);font-size:18px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:#111}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+@media(max-width:520px){.card{grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto auto}.card .pic{grid-row:auto;align-self:center}.card .head{align-self:center}.qty{grid-column:1/-1}h1{font-size:26px}.nm{font-size:19px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Bestand · Profile</h1><button class="more" id="menuBtn" aria-label="Меню">⋯</button></div>
+  <div class="sub" id="sub">Загрузка…</div>
+  <label class="search"><input id="q" type="search" placeholder="Поиск профиля, напр. 200x100" autocomplete="off"></label>
+</header>
+<p class="note" id="warn" hidden></p>
+<div class="upd" id="upd" hidden><span id="updT"></span><button class="pri" id="updB">Обновить</button></div>
+<main id="list"><div class="empty">Загрузка склада…</div></main>
+
+<nav class="bar"><div>
+  <button class="pri" id="addBtn">＋ Профиль</button>
+  <button class="sec" id="xlsBtn">Excel</button>
+  <button class="sec" id="pdfBtn">PDF</button>
+</div></nav>
+
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<input type="file" id="file" accept="image/*" capture="environment" hidden>
+<input type="file" id="galf" accept="image/*" hidden>
+<input type="file" id="bak" accept="application/json,.json,text/plain" hidden>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const OW=400,OH=280;
+let db=null,col=null,dl=null,local=false;
+const P=new Map();          // id -> profile
+const chains=new Map();     // id -> write chain
+let onlyFilled=false;
+try{onlyFilled=localStorage.getItem('bst_only')==='1'}catch(e){}
+
+const toast=(t,ms=2600)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms)};
+const sorted=()=>[...P.values()].sort((a,b)=>(a.order??0)-(b.order??0)||String(a.name).localeCompare(String(b.name)));
+const cleanRows=r=>(r||[]).map(x=>({st:String(x.st??'').trim(),len:String(x.len??'').trim()})).filter(x=>x.st||x.len);
+const filled=p=>cleanRows(p.rows).length>0;
+const sig=p=>JSON.stringify([p.name,p.img,cleanRows(p.rows)]);
+
+/* ---------- storage ---------- */
+function saveLocal(){try{localStorage.setItem('bst_data',JSON.stringify(sorted()))}catch(e){}}
+function save(p){
+  const body={name:String(p.name??''),img:p.img||'',order:p.order??0,rows:cleanRows(p.rows),upd:Date.now()};
+  P.set(p.id,{...body,id:p.id});updSub();
+  if(local){saveLocal();return Promise.resolve()}
+  const ch=(chains.get(p.id)||Promise.resolve()).then(()=>col.doc(p.id).set(body)).catch(e=>{
+    toast(e&&e.code==='quota_exceeded'?'Хранилище заполнено — удалите лишние профили':'Не сохранилось. Проверьте связь.');
+  });
+  chains.set(p.id,ch);return ch;
+}
+function del(id){
+  P.delete(id);document.getElementById('c_'+id)?.remove();updSub();
+  if(local){saveLocal();return}
+  (chains.get(id)||Promise.resolve()).then(()=>col.doc(id).delete()).catch(()=>toast('Не удалось удалить'));
+}
+const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- list rendering ---------- */
+function rowHTML(r,i,blank){
+  return `<div class="row${blank?' blank':''}" data-i="${i}">
+    <input inputmode="numeric" data-f="st" value="${esc(r.st)}" placeholder="St." aria-label="Штук">
+    <span class="x">×</span>
+    <input inputmode="decimal" data-f="len" value="${esc(r.len)}" placeholder="Länge" aria-label="Длина">
+    ${blank?'<span></span>':'<button data-a="rm" aria-label="Удалить строку">✕</button>'}</div>`;
+}
+function cardHTML(p){
+  const rows=cleanRows(p.rows);
+  return `<img class="pic" data-a="photo" alt="Профиль ${esc(p.name)}" src="${p.img&&p.img.startsWith('data:image/')?esc(p.img):''}">
+  <div class="head"><input class="nm" data-f="name" value="${esc(p.name)}" placeholder="ohne Name" aria-label="Название (Lager)"><button class="more" data-a="menu" aria-label="Действия">⋯</button></div>
+  <div class="qty"><div class="lbl"><span>St.</span><span></span><span>Länge</span><span></span></div>
+  <div class="rows">${rows.map((r,i)=>rowHTML(r,i,false)).join('')}${rowHTML({st:'',len:''},rows.length,true)}</div></div>`;
+}
+function renderCard(p){
+  let el=document.getElementById('c_'+p.id);
+  if(!el){el=document.createElement('section');el.className='card';el.id='c_'+p.id;el.dataset.id=p.id}
+  el.innerHTML=cardHTML(p);el.dataset.sig=sig(p);el._pending=false;return el;
+}
+function matches(p){const q=$('#q').value.trim().toLowerCase().replace(/\s/g,'');return !q||String(p.name).toLowerCase().replace(/\s/g,'').includes(q)}
+function renderAll(){
+  const list=$('#list');const ps=sorted().filter(matches);
+  updSub();
+  if(!P.size){list.innerHTML='<div class="empty">Профилей пока нет. Нажмите «＋ Профиль» и сфотографируйте торец.</div>';return}
+  if(!ps.length){list.innerHTML='<div class="empty">Ничего не найдено</div>';return}
+  [...list.children].forEach(c=>{if(!c.classList.contains('card'))c.remove()});
+  const keep=new Set(ps.map(p=>'c_'+p.id));
+  [...list.children].forEach(c=>{if(!keep.has(c.id))c.remove()});
+  ps.forEach((p,i)=>{
+    let el=document.getElementById('c_'+p.id);
+    if(!el)el=renderCard(p);
+    else if(el.dataset.sig!==sig(p)){if(el.contains(document.activeElement))el._pending=true;else renderCard(p)}
+    if(list.children[i]!==el)list.insertBefore(el,list.children[i]||null);
+  });
+  updSub();
+}
+function updSub(){
+  const n=P.size,f=[...P.values()].filter(filled).length;
+  $('#sub').textContent=`${n} профилей · заполнено ${f} · ${new Date().toLocaleDateString('de-DE')}`;
+}
+$('#q').addEventListener('input',renderAll);
+
+/* edits inside cards */
+$('#list').addEventListener('change',e=>{
+  const t=e.target,card=t.closest('.card');if(!card)return;
+  const p=P.get(card.dataset.id);if(!p)return;
+  const f=t.dataset.f;
+  if(f==='name'){save({...p,name:t.value.trim()});card.dataset.sig=sig(P.get(p.id));return}
+  const rowEl=t.closest('.row');const i=+rowEl.dataset.i;
+  const rows=cleanRows(p.rows);
+  while(rows.length<=i)rows.push({st:'',len:''});
+  rows[i]={...rows[i],[f]:t.value.trim()};
+  save({...p,rows});
+  if(!rowEl.classList.contains('blank')&&!rows[i].st&&!rows[i].len){renderCard(P.get(p.id));return}
+  if(rowEl.classList.contains('blank')&&t.value.trim()){
+    rowEl.classList.remove('blank');rowEl.lastElementChild.outerHTML='<button data-a="rm" aria-label="Удалить строку">✕</button>';
+    rowEl.parentElement.insertAdjacentHTML('beforeend',rowHTML({st:'',len:''},i+1,true));
+  }
+  card.dataset.sig=sig(P.get(p.id));
+});
+$('#list').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;
+  e.preventDefault();const ins=[...e.target.closest('.card').querySelectorAll('input')];
+  const n=ins[ins.indexOf(e.target)+1];e.target.blur();if(n)setTimeout(()=>n.focus(),0);
+});
+$('#list').addEventListener('focusout',e=>{
+  const card=e.target.closest('.card');
+  if(card&&card._pending&&!card.contains(e.relatedTarget)){const p=P.get(card.dataset.id);if(p)setTimeout(()=>{if(!card.contains(document.activeElement))renderCard(p)},0)}
+});
+$('#list').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const card=b.closest('.card');const p=P.get(card.dataset.id);if(!p)return;
+  const a=b.dataset.a;
+  if(a==='rm'){const i=+b.closest('.row').dataset.i;const rows=cleanRows(p.rows);rows.splice(i,1);save({...p,rows});renderCard(P.get(p.id))}
+  if(a==='photo'){editor({id:p.id})}
+  if(a==='menu'){cardMenu(p)}
+});
+
+/* ---------- sheets ---------- */
+const ov=$('#ov'),sheet=$('#sheet');
+function openSheet(html){sheet.innerHTML=html;ov.classList.add('on');const f=sheet.querySelector('button,input');if(f)f.focus({preventScroll:true})}
+function closeSheet(){ov.classList.remove('on');sheet.innerHTML='';editorState=null}
+ov.addEventListener('click',e=>{if(e.target===ov)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))closeSheet()});
+function confirmBox(title,text,okText,fn){
+  openSheet(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="btns"><button id="cNo">Отмена</button><button class="dang" id="cOk">${esc(okText)}</button></div>`);
+  $('#cNo').onclick=closeSheet;$('#cOk').onclick=()=>{closeSheet();fn()};
+}
+function cardMenu(p){
+  const s=sorted(),i=s.findIndex(x=>x.id===p.id);
+  openSheet(`<h2>${esc(p.name||'ohne Name')}</h2><div class="list">
+    <button id="mPh">📷 Новое фото</button>
+    <button id="mUp" ${i<=0?'disabled':''}>↑ Выше</button>
+    <button id="mDn" ${i>=s.length-1?'disabled':''}>↓ Ниже</button>
+    <button id="mClr">Очистить количества</button>
+    <button class="dang" id="mDel">Удалить профиль</button>
+    <button id="mX">Закрыть</button></div>`);
+  $('#mX').onclick=closeSheet;
+  $('#mPh').onclick=()=>{closeSheet();editor({id:p.id})};
+  const swap=j=>{const arr=s.slice();[arr[i],arr[j]]=[arr[j],arr[i]];
+    arr.forEach((x,k)=>{if(x.order!==k)save({...x,order:k})});closeSheet();renderAll()};
+  $('#mUp').onclick=()=>swap(i-1);$('#mDn').onclick=()=>swap(i+1);
+  $('#mClr').onclick=()=>{save({...p,rows:[]});renderCard(P.get(p.id));closeSheet()};
+  $('#mDel').onclick=()=>confirmBox('Удалить профиль?',`«${p.name||'ohne Name'}» и все его количества будут удалены.`,'Удалить',()=>del(p.id));
+}
+$('#menuBtn').onclick=()=>{
+  openSheet(`<h2>Склад</h2><div class="list">
+    <label class="chk"><input type="checkbox" id="oOnly" ${onlyFilled?'checked':''}> В Excel/PDF только профили с количеством</label>
+    ${hasUpd?'<button id="oUpd">🔄 Проверить обновление</button>':''}
+    <button id="oBak">💾 Резервная копия (сохранить)</button>
+    <button id="oRes">📂 Восстановить из копии</button>
+    <button id="oReset">Новая инвентаризация (очистить все количества)</button>
+    <button id="oX">Закрыть</button>${hasUpd?`<p style="font-size:13px;text-align:center">Версия ${esc(Android.version())}</p>`:''}</div>`);
+  if(hasUpd)$('#oUpd').onclick=()=>{closeSheet();checkUpd(true)};
+  $('#oOnly').onchange=e=>{onlyFilled=e.target.checked;try{localStorage.setItem('bst_only',onlyFilled?'1':'0')}catch(_){}};
+  $('#oX').onclick=closeSheet;
+  $('#oBak').onclick=()=>{closeSheet();deliver('Bestand_Backup_'+today()+'.json',new Blob([JSON.stringify({app:'bestand',v:1,date:today(),profiles:sorted()})]))};
+  $('#oRes').onclick=()=>{closeSheet();bakIn.value='';bakIn.click()};
+  $('#oReset').onclick=()=>confirmBox('Очистить все количества?','Профили и фото останутся, удалятся только St. и Länge. Сначала сохраните Excel, если нужен старый учёт.','Очистить',async()=>{
+    for(const p of sorted())if(cleanRows(p.rows).length)await save({...p,rows:[]});renderAll();toast('Количества очищены');
+  });
+};
+
+/* ---------- photo editor ---------- */
+let editorState=null;
+const fileIn=$('#file'),galIn=$('#galf');
+function editor(opt){
+  editorState={target:opt.id||null,g:null};
+  const p=opt.id?P.get(opt.id):null;
+  openSheet(`<h2>${p?'Новое фото: '+esc(p.name||'ohne Name'):'Новый профиль'}</h2>
+    <div id="edBody"><div class="pick" id="pick" role="button" tabindex="0"><b>📷 Сфотографировать торец</b><span>Профиль на светлом фоне, снимать прямо сверху</span></div><button id="gal" style="width:100%;margin-top:8px">🖼 Выбрать из галереи</button></div>
+    ${p?'':'<label class="field">Название (Lager)<input id="edName" placeholder="напр. 200x100x5" autocomplete="off"></label>'}
+    <div class="btns"><button id="edNo">Отмена</button><button class="pri" id="edOk" disabled>Сохранить</button></div>`);
+  $('#pick').onclick=()=>{fileIn.value='';fileIn.click()};
+  $('#pick').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click()}};
+  $('#gal').onclick=()=>{galIn.value='';galIn.click()};
+  $('#edNo').onclick=closeSheet;
+  $('#edOk').onclick=finishEditor;
+}
+const onPick=async e=>{
+  const inp=e.target,f=inp.files&&inp.files[0];if(!f||!editorState)return;
+  try{
+    const url=URL.createObjectURL(f);const img=new Image();img.src=url;await img.decode();
+    const k=Math.min(1,1100/Math.max(img.naturalWidth,img.naturalHeight));
+    const w=Math.round(img.naturalWidth*k),h=Math.round(img.naturalHeight*k);
+    const gc=document.createElement('canvas');gc.width=w;gc.height=h;const gx=gc.getContext('2d',{willReadFrequently:true});
+    gx.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+    const id=gx.getImageData(0,0,w,h),d=id.data,gray=new Uint8Array(w*h);
+    for(let i=0,j=0;i<gray.length;i++,j+=4){const v=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;gray[i]=v;d[j]=d[j+1]=d[j+2]=v}
+    gx.putImageData(id,0,0);
+    Object.assign(editorState,{gc,gray,w,h,thr:otsu(gray),inv:false,rot:0,fine:0,zoom:1,cx:w/2,cy:h/2,base:1});
+    buildEditorUI();autoFit(true);
+  }catch(e){toast('Фото не открылось, попробуйте ещё раз')}
+};
+fileIn.addEventListener('change',onPick);galIn.addEventListener('change',onPick);
+function otsu(g){
+  const H=new Array(256).fill(0);for(let i=0;i<g.length;i+=2)H[g[i]]++;
+  let tot=0,sum=0;for(let i=0;i<256;i++){tot+=H[i];sum+=i*H[i]}
+  let sB=0,wB=0,best=0,t=128;
+  for(let i=0;i<256;i++){wB+=H[i];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=i*H[i];
+    const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;t=i}}
+  return Math.min(235,Math.max(20,t+1));
+}
+function buildEditorUI(){
+  $('#edBody').innerHTML=`<div class="frame" id="frame"><canvas id="out" width="${OW}" height="${OH}"></canvas></div>
+  <p style="font-size:13px">Двигайте пальцем, чтобы сдвинуть. «Авто» снова отцентрирует.</p>
+  <div class="ctl"><span>Порог</span><input type="range" id="sThr" min="10" max="245"></div>
+  <div class="ctl"><span>Размер</span><input type="range" id="sZoom" min="40" max="250" value="100"></div>
+  <div class="ctl"><span>Наклон</span><input type="range" id="sRot" min="-30" max="30" value="0" step="0.5"></div>
+  <div class="btns"><button id="bAuto">◎ Авто</button><button id="bRot">↻ 90°</button><button id="bInv">◐ Инверсия</button><button id="bNew">📷 Другое фото</button></div>`;
+  const s=editorState;$('#sThr').value=s.thr;
+  $('#sThr').oninput=e=>{s.thr=+e.target.value;draw()};
+  $('#sZoom').oninput=e=>{s.zoom=e.target.value/100;draw()};
+  $('#sRot').oninput=e=>{s.fine=+e.target.value;autoFit(false,false)};
+  $('#bAuto').onclick=()=>{$('#sZoom').value=100;s.zoom=1;autoFit(false)};
+  $('#bRot').onclick=()=>{s.rot=(s.rot+90)%360;autoFit(false)};
+  $('#bInv').onclick=()=>{s.inv=!s.inv;autoFit(false)};
+  $('#bNew').onclick=()=>{fileIn.value='';fileIn.click()};
+  $('#edOk').disabled=false;
+  const fr=$('#frame');let drag=null;
+  fr.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};fr.setPointerCapture(e.pointerId)});
+  fr.addEventListener('pointermove',e=>{if(!drag)return;const k=OW/fr.clientWidth/(s.base*s.zoom);
+    const dx=(e.clientX-drag.x)*k,dy=(e.clientY-drag.y)*k;drag={x:e.clientX,y:e.clientY};
+    const a=-(s.rot+s.fine)*Math.PI/180;s.cx-=dx*Math.cos(a)-dy*Math.sin(a);s.cy-=dx*Math.sin(a)+dy*Math.cos(a);draw()});
+  const end=()=>{drag=null};fr.addEventListener('pointerup',end);fr.addEventListener('pointercancel',end);
+}
+const isFg=(v,s)=>s.inv?v>=s.thr:v<s.thr;
+function autoFit(first,deskew=true){
+  const s=editorState,{gray,w,h}=s;
+  const pts=[];let n=0,fg=0;
+  const st=Math.max(1,Math.round(Math.max(w,h)/500));
+  for(let y=0;y<h;y+=st)for(let x=0;x<w;x+=st){n++;if(isFg(gray[y*w+x],s)){fg++;pts.push(x,y)}}
+  if(first&&fg/n>0.5){s.inv=!s.inv;return autoFit(false,deskew)}
+  if(pts.length<20){s.cx=w/2;s.cy=h/2;s.base=Math.min(OW/w,OH/h);draw();return}
+  if(deskew){
+    const sub=[];const k=Math.max(1,Math.floor(pts.length/2/4000));for(let i=0;i<pts.length;i+=2*k)sub.push(pts[i],pts[i+1]);
+    let best=Infinity,bf=0;
+    for(let f=-25;f<=25;f+=0.5){const a=(s.rot+f)*Math.PI/180,c=Math.cos(a),si=Math.sin(a),R=[],Y=[];
+      for(let i=0;i<sub.length;i+=2){R.push(c*sub[i]-si*sub[i+1]);Y.push(si*sub[i]+c*sub[i+1])}
+      R.sort((p,q)=>p-q);Y.sort((p,q)=>p-q);const n=R.length,lo=Math.floor(n*.005),hi=Math.ceil(n*.995)-1;
+      const area=(R[hi]-R[lo])*(Y[hi]-Y[lo]);if(area<best-1e-6||(Math.abs(area-best)<1e-6&&Math.abs(f)<Math.abs(bf))){best=area;bf=f}}
+    s.fine=bf;const r=$('#sRot');if(r)r.value=bf;
+  }
+  const a=(s.rot+s.fine)*Math.PI/180,c=Math.cos(a),si=Math.sin(a),R=[],Y=[];
+  for(let i=0;i<pts.length;i+=2){const x=pts[i],y=pts[i+1];R.push(c*x-si*y);Y.push(si*x+c*y)}
+  R.sort((p,q)=>p-q);Y.sort((p,q)=>p-q);
+  const q=(arr,f)=>arr[Math.min(arr.length-1,Math.max(0,Math.round(f*(arr.length-1))))];
+  const x0=q(R,.005),x1=q(R,.995),y0=q(Y,.005),y1=q(Y,.995);
+  const rcx=(x0+x1)/2,rcy=(y0+y1)/2;
+  s.cx=c*rcx+si*rcy;s.cy=-si*rcx+c*rcy;   // back to image coords
+  s.base=Math.min(OW*0.86/Math.max(8,x1-x0),OH*0.86/Math.max(8,y1-y0));
+  if(first)$('#sThr').value=s.thr;
+  draw();
+}
+function render(ctx){
+  const s=editorState;
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=s.inv?'#000':'#fff';ctx.fillRect(0,0,OW,OH);
+  ctx.imageSmoothingQuality='high';
+  ctx.translate(OW/2,OH/2);ctx.scale(s.base*s.zoom,s.base*s.zoom);ctx.rotate((s.rot+s.fine)*Math.PI/180);ctx.translate(-s.cx,-s.cy);
+  ctx.drawImage(s.gc,0,0);ctx.setTransform(1,0,0,1,0,0);
+  const id=ctx.getImageData(0,0,OW,OH),d=id.data;
+  for(let j=0;j<d.length;j+=4){const v=isFg(d[j],s)?0:255;d[j]=d[j+1]=d[j+2]=v;d[j+3]=255}
+  ctx.putImageData(id,0,0);
+}
+let raf=0;
+function draw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const c=$('#out');if(c&&editorState&&editorState.gc)render(c.getContext('2d',{willReadFrequently:true}))})}
+function finishEditor(){
+  const s=editorState;if(!s||!s.gc)return;
+  const c=document.createElement('canvas');c.width=OW;c.height=OH;render(c.getContext('2d',{willReadFrequently:true}));
+  const img=c.toDataURL('image/png');
+  if(s.target){const p=P.get(s.target);if(p){save({...p,img});renderCard(P.get(p.id))}}
+  else{
+    const name=($('#edName')?.value||'').trim();
+    const ord=Math.max(-1,...[...P.values()].map(p=>p.order??0))+1;
+    const id=newId();save({id,name,img,order:ord,rows:[]});$('#q').value='';renderAll();
+    setTimeout(()=>document.getElementById('c_'+id)?.scrollIntoView({behavior:'smooth',block:'center'}),50);
+  }
+  closeSheet();toast('Сохранено');
+}
+$('#addBtn').onclick=()=>editor({});
+
+/* ---------- export ---------- */
+const libs={};
+function loadLib(url){return libs[url]||(libs[url]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=()=>{delete libs[url];no(new Error('lib'))};document.head.appendChild(s)}))}
+const num=v=>{const t=String(v).replace(',','.');return t!==''&&!isNaN(+t)?+t:String(v)};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function exportList(){const ps=sorted();return onlyFilled?ps.filter(filled):ps}
+async function deliver(name,blob){
+  if(!dl){toast('Сохранение файлов здесь недоступно. Откройте страницу в приложении Claude или браузере.',4500);return}
+  try{await dl.save({filename:name,data:blob});toast('Сохранено в Загрузки/Bestand: '+name,4000)}
+  catch(e){if(e&&e.code==='declined')return;toast(e&&e.code==='host_unavailable'?'Это приложение не умеет сохранять файлы — откройте в браузере':'Не удалось сохранить файл',4000)}
+}
+function busy(b,on,txt){b.disabled=on;b.textContent=on?'…':txt}
+$('#xlsBtn').onclick=async e=>{
+  const b=e.currentTarget,ps=exportList();if(!ps.length){toast('Нет профилей для экспорта');return}
+  busy(b,true,'Excel');
+  try{
+    await loadLib('lib/exceljs.min.js');
+    const pairs=Math.max(4,...ps.map(p=>cleanRows(p.rows).length));
+    const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Bestand',{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'1:1',margins:{left:.4,right:.4,top:.5,bottom:.5,header:.3,footer:.3}}});
+    ws.headerFooter.oddFooter='&LBestand '+today()+'&RSeite &P / &N';
+    const head=['Typ','Lager'];for(let i=0;i<pairs;i++)head.push('St.','Länge');
+    ws.columns=head.map((h,i)=>({width:i===0?15:i===1?14.3:h==='St.'?5.5:10}));
+    ws.addRow(head);
+    const bd={style:'thin'},border={top:bd,left:bd,bottom:bd,right:bd};
+    ps.forEach((p,k)=>{
+      const vals=['',num(p.name)];cleanRows(p.rows).forEach(r=>vals.push(r.st===''?'':num(r.st),r.len===''?'':num(r.len)));
+      const row=ws.addRow(vals);row.height=72;
+      if(p.img&&p.img.startsWith('data:image/png')){
+        const id=wb.addImage({base64:p.img,extension:'png'});
+        ws.addImage(id,{tl:{col:0.06,row:k+1.04},ext:{width:100,height:70},editAs:'oneCell'});
+      }
+    });
+    ws.eachRow(r=>{for(let c=1;c<=head.length;c++){const cell=r.getCell(c);cell.border=border;cell.font={bold:true,size:r.number===1?12:11};cell.alignment={vertical:'middle',horizontal:c<=2?'center':'center'}}});
+    ws.getRow(1).height=19;ws.getRow(1).eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFCC00'}}});
+    ws.views=[{state:'frozen',ySplit:1}];
+    const buf=await wb.xlsx.writeBuffer();
+    await deliver('Bestand_'+today()+'.xlsx',new Blob([buf]));
+  }catch(err){toast('Excel не создан: '+(err&&err.message||err),5000)}
+  busy(b,false,'Excel');
+};
+$('#pdfBtn').onclick=async e=>{
+  const b=e.currentTarget,ps=exportList();if(!ps.length){toast('Нет профилей для экспорта');return}
+  busy(b,true,'PDF');
+  try{
+    await loadLib('lib/jspdf.umd.min.js');
+    const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+    const pairs=Math.max(4,...ps.map(p=>cleanRows(p.rows).length));
+    const L=10,T=18,W=190,RH=24,HH=8,cI=32,cN=30,cp=(W-cI-cN)/(pairs*2);
+    const cols=[cI,cN];for(let i=0;i<pairs;i++)cols.push(cp*0.75,cp*1.25);
+    const heads=['Typ','Lager'];for(let i=0;i<pairs;i++)heads.push('St.','Länge');
+    let y=T,page=1;
+    const title=()=>{doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('Bestand',L,12);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(new Date().toLocaleDateString('de-DE'),L+W,12,{align:'right'})};
+    const header=()=>{doc.setFillColor(255,204,0);doc.rect(L,y,W,HH,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);let x=L;
+      heads.forEach((h,i)=>{doc.rect(x,y,cols[i],HH);doc.text(h,x+cols[i]/2,y+5.4,{align:'center'});x+=cols[i]});y+=HH};
+    title();header();
+    ps.forEach(p=>{
+      if(y+RH>287){doc.setFontSize(8);doc.setFont('helvetica','normal');doc.text('Seite '+page,L+W,293,{align:'right'});doc.addPage();page++;y=T;title();header()}
+      let x=L;doc.setFont('helvetica','bold');
+      cols.forEach(w=>{doc.rect(x,y,w,RH);x+=w});
+      if(p.img&&p.img.startsWith('data:image/png'))doc.addImage(p.img,'PNG',L+1.5,y+1.5,cI-3,(cI-3)*0.7);
+      doc.setFontSize(10);doc.text(doc.splitTextToSize(String(p.name||''),cN-2),L+cI+cN/2,y+RH/2,{align:'center',baseline:'middle'});
+      x=L+cI+cN;doc.setFontSize(10);
+      cleanRows(p.rows).forEach((r,i)=>{doc.text(String(r.st),x+cols[2+i*2]/2,y+RH/2,{align:'center',baseline:'middle'});x+=cols[2+i*2];
+        doc.text(String(r.len),x+cols[3+i*2]/2,y+RH/2,{align:'center',baseline:'middle'});x+=cols[3+i*2]});
+      y+=RH;
+    });
+    doc.setFontSize(8);doc.setFont('helvetica','normal');doc.text('Seite '+page,L+W,293,{align:'right'});
+    await deliver('Bestand_'+today()+'.pdf',doc.output('blob'));
+  }catch(err){toast('PDF не создан: '+(err&&err.message||err),5000)}
+  busy(b,false,'PDF');
+};
+
+/* ---------- updates ---------- */
+const hasUpd=!!(window.Android&&Android.checkUpdate);
+let updManual=false,updUrl='',updBusy=false;
+function checkUpd(manual){updManual=manual;if(manual)toast('Проверяю обновления…');Android.checkUpdate()}
+window.onUpdate=r=>{
+  if(!r||!r.ok){if(updManual)toast('Не удалось проверить обновления. Есть интернет?',4000);return}
+  try{localStorage.setItem('bst_updchk',String(Date.now()))}catch(e){}
+  if(r.latest>r.current&&r.url){updUrl=r.url;$('#updT').textContent='Новая версия '+r.name;$('#updB').textContent='Обновить';$('#upd').hidden=false}
+  else if(updManual)toast('У вас последняя версия');
+};
+window.onUpdateProgress=p=>{if(p<0){updBusy=false;$('#updB').textContent='Обновить';return}$('#updB').textContent=p+' %'};
+window.onUpdateError=m=>{updBusy=false;$('#updB').textContent='Обновить';toast('Обновление не скачалось: '+m,5000)};
+$('#updB').onclick=()=>{if(updBusy||!updUrl)return;updBusy=true;$('#updB').textContent='…';Android.installUpdate(updUrl)};
+if(hasUpd){let last=0;try{last=+localStorage.getItem('bst_updchk')||0}catch(e){}if(Date.now()-last>6*3600e3)setTimeout(()=>checkUpd(false),1500)}
+
+/* ---------- backup restore ---------- */
+const bakIn=$('#bak');
+bakIn.addEventListener('change',async()=>{
+  const f=bakIn.files&&bakIn.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());const ps=Array.isArray(j)?j:j.profiles;
+    if(!Array.isArray(ps)||!ps.every(p=>p&&typeof p.id==='string'))throw 0;
+    confirmBox('Восстановить копию?',`В копии ${ps.length} профилей. Текущие данные будут заменены.`,'Восстановить',()=>{
+      P.clear();ps.forEach(p=>P.set(p.id,{id:p.id,name:String(p.name??''),img:typeof p.img==='string'&&p.img.startsWith('data:image/')?p.img:'',order:+p.order||0,rows:cleanRows(p.rows)}));
+      if(local)saveLocal();$('#list').innerHTML='';renderAll();toast('Копия восстановлена');
+    });
+  }catch(e){toast('Это не файл резервной копии Bestand',4000)}
+});
+
+/* ---------- start ---------- */
+const SEED=[];
+function startLocal(){
+  local=true;let raw=null;try{raw=localStorage.getItem('bst_data')}catch(e){}
+  if(raw===null){SEED.forEach(p=>P.set(p.id,{...p}));saveLocal()}
+  else{try{JSON.parse(raw).forEach(p=>P.set(p.id,p))}catch(e){toast('Данные повреждены — восстановите резервную копию',6000)}}
+  renderAll();
+}
+if(window.Android&&Android.saveFile){
+  const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
+  const mime=n=>n.endsWith('.pdf')?'application/pdf':n.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/json';
+  dl={save:async({filename,data})=>{const blob=data instanceof Blob?data:new Blob([data]);
+    if(!Android.saveFile(filename,await b64(blob),mime(filename)))throw {code:'unavailable'};return{status:'saved'}},
+    share:async(filename,blob)=>Android.shareFile(filename,await b64(blob),mime(filename))};
+}
+window.appBack=()=>{if(ov.classList.contains('on')){closeSheet();return true}return false};
+(async()=>{
+  if(!window.claude||!claude.use){startLocal();return}
+  claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+  try{db=await claude.use('db')}catch(e){db=null}
+  if(!db){startLocal();return}
+  col=db.collection('profiles');
+  const timer=setTimeout(()=>{$('#warn').hidden=false;$('#warn').textContent='Нет связи с хранилищем — данные могут быть неактуальны.'},10000);
+  col.onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(timer);$('#warn').hidden=true}
+    snap.docChanges().forEach(ch=>{
+      const id=ch.doc.id;
+      if(ch.type==='removed'){P.delete(id);document.getElementById('c_'+id)?.remove()}
+      else P.set(id,{...ch.doc.data(),id});
+    });
+    renderAll();
+  },err=>{clearTimeout(timer);$('#warn').hidden=false;$('#warn').textContent='Хранилище недоступно: '+(err&&err.code||'ошибка')+'. Обновите страницу позже.'});
+})();
+}
+</script>
+</body>
+</html>
