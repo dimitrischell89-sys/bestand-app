@@ -20,6 +20,9 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -105,6 +108,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        IntentResult ir = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
+        if (ir != null) {
+            String c = ir.getContents();
+            js("window.onScan&&onScan(" + (c == null ? "null" : JSONObject.quote(c)) + ")");
+            return;
+        }
         if (pending == null) return;
         Uri[] result = null;
         if (resultCode == RESULT_OK) {
@@ -174,6 +183,7 @@ public class MainActivity extends Activity {
             case "saved": v = new String[]{"Сохранено в Загрузки/Bestand: ", "Gespeichert in Download/Bestand: ", "Saved to Download/Bestand: "}; break;
             case "noInstaller": v = new String[]{"Не удалось открыть установщик: ", "Installer konnte nicht geöffnet werden: ", "Could not open installer: "}; break;
             case "send": v = new String[]{"Отправить ", "Senden: ", "Send "}; break;
+            case "scanPrompt": v = new String[]{"Наведите камеру на штрихкод или QR-код", "Kamera auf Barcode oder QR-Code richten", "Point the camera at a barcode or QR code"}; break;
             case "noSendApp": v = new String[]{"Нет приложения для отправки", "Keine App zum Senden gefunden", "No app available for sending"}; break;
             default: v = new String[]{"Ошибка: ", "Fehler: ", "Error: "};
         }
@@ -217,6 +227,21 @@ public class MainActivity extends Activity {
                 toast(tr("err") + e.getMessage());
                 return false;
             }
+        }
+
+        @JavascriptInterface
+        public void scan() {
+            runOnUiThread(() -> {
+                try {
+                    IntentIntegrator ii = new IntentIntegrator(MainActivity.this);
+                    ii.setPrompt(tr("scanPrompt"));
+                    ii.setBeepEnabled(true);
+                    ii.setOrientationLocked(false);
+                    ii.initiateScan();
+                } catch (Exception e) {
+                    toast(tr("err") + e.getMessage());
+                }
+            });
         }
 
         @JavascriptInterface
