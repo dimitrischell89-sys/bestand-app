@@ -47,11 +47,39 @@ public class PTouch {
 
     @SuppressLint("MissingPermission")
     private static BluetoothSocket connect(BluetoothDevice d) throws Exception {
-        BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
-        if (ad != null) ad.cancelDiscovery();
-        BluetoothSocket s = d.createRfcommSocketToServiceRecord(SPP);
-        s.connect();
-        return s;
+        try {
+            BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
+            if (ad != null && ad.isDiscovering()) ad.cancelDiscovery();
+        } catch (Throwable ignored) {
+            // needs BLUETOOTH_SCAN on Android 12+; not required for connecting
+        }
+        Exception last = null;
+        // 1) standard secure SPP
+        try {
+            BluetoothSocket s = d.createRfcommSocketToServiceRecord(SPP);
+            s.connect();
+            return s;
+        } catch (Exception e) {
+            last = e;
+        }
+        // 2) insecure SPP
+        try {
+            BluetoothSocket s = d.createInsecureRfcommSocketToServiceRecord(SPP);
+            s.connect();
+            return s;
+        } catch (Exception e) {
+            last = e;
+        }
+        // 3) fixed RFCOMM channel 1 (works on many Brother printers when SDP lookup fails)
+        try {
+            java.lang.reflect.Method m = d.getClass().getMethod("createRfcommSocket", int.class);
+            BluetoothSocket s = (BluetoothSocket) m.invoke(d, 1);
+            s.connect();
+            return s;
+        } catch (Exception e) {
+            if (last == null) last = e;
+        }
+        throw new Exception("CONNECT_FAILED: " + (last == null ? "" : last.getMessage()));
     }
 
     private static byte[] readStatus(InputStream in, long timeoutMs) throws Exception {
