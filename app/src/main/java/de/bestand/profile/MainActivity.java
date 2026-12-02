@@ -39,6 +39,8 @@ public class MainActivity extends Activity {
     private static final int REQ_CAMERA = 1;
     private static final int REQ_PICK = 2;
     private static final int REQ_CAM_PERM = 3;
+    private static final int REQ_BT_PERM = 4;
+    private Runnable afterBtPerm;
     private static final String AUTH = "de.bestand.profile.files";
     private static final String REPO = "dimitrischell89-sys/bestand-app";
 
@@ -100,6 +102,14 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_BT_PERM) {
+            boolean okBt = results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            Runnable r = afterBtPerm;
+            afterBtPerm = null;
+            if (okBt && r != null) r.run();
+            else js("window.onPt&&onPt({ok:false,error:'BT_PERMISSION'})");
+            return;
+        }
         if (requestCode != REQ_CAM_PERM) return;
         boolean ok = results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
         if (!ok || !launchCamera()) {
@@ -251,6 +261,58 @@ public class MainActivity extends Activity {
                 toast(tr("err") + e.getMessage());
                 return false;
             }
+        }
+
+        private void withBt(Runnable r) {
+            runOnUiThread(() -> {
+                if (android.os.Build.VERSION.SDK_INT >= 31
+                        && checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    afterBtPerm = r;
+                    requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, REQ_BT_PERM);
+                } else {
+                    r.run();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void ptStatus() {
+            withBt(() -> new Thread(() -> {
+                JSONObject r;
+                try {
+                    r = PTouch.status();
+                    r.put("step", "status");
+                } catch (Exception e) {
+                    r = new JSONObject();
+                    try {
+                        r.put("ok", false);
+                        r.put("step", "status");
+                        r.put("error", String.valueOf(e.getMessage()));
+                    } catch (Exception ignored) {
+                    }
+                }
+                js("window.onPt&&onPt(" + r.toString() + ")");
+            }).start());
+        }
+
+        @JavascriptInterface
+        public void ptPrint(final String b64, final int widthMm) {
+            withBt(() -> new Thread(() -> {
+                JSONObject r = new JSONObject();
+                try {
+                    PTouch.print(Base64.decode(b64, Base64.DEFAULT), widthMm);
+                    r.put("ok", true);
+                    r.put("step", "print");
+                } catch (Exception e) {
+                    try {
+                        r.put("ok", false);
+                        r.put("step", "print");
+                        r.put("error", String.valueOf(e.getMessage()));
+                    } catch (Exception ignored) {
+                    }
+                }
+                js("window.onPt&&onPt(" + r.toString() + ")");
+            }).start());
         }
 
         @JavascriptInterface
