@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
 
     private static final int REQ_CAMERA = 1;
     private static final int REQ_PICK = 2;
+    private static final int REQ_CAM_PERM = 3;
     private static final String AUTH = "de.bestand.profile.files";
     private static final String REPO = "dimitrischell89-sys/bestand-app";
 
@@ -89,6 +90,28 @@ public class MainActivity extends Activity {
     }
 
     private boolean openCamera() {
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.CAMERA}, REQ_CAM_PERM);
+            return true;
+        }
+        return launchCamera();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != REQ_CAM_PERM) return;
+        boolean ok = results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (!ok || !launchCamera()) {
+            if (!ok) toast(tr("noCamPerm"));
+            if (pending != null) {
+                pending.onReceiveValue(null);
+                pending = null;
+            }
+        }
+    }
+
+    private boolean launchCamera() {
         try {
             File dir = new File(getCacheDir(), "camera");
             if (!dir.exists()) dir.mkdirs();
@@ -184,6 +207,7 @@ public class MainActivity extends Activity {
             case "noInstaller": v = new String[]{"Не удалось открыть установщик: ", "Installer konnte nicht geöffnet werden: ", "Could not open installer: "}; break;
             case "send": v = new String[]{"Отправить ", "Senden: ", "Send "}; break;
             case "scanPrompt": v = new String[]{"Наведите камеру на штрихкод или QR-код", "Kamera auf Barcode oder QR-Code richten", "Point the camera at a barcode or QR code"}; break;
+            case "noCamPerm": v = new String[]{"Нет доступа к камере. Разрешите его в настройках приложения.", "Kein Kamerazugriff. Bitte in den App-Einstellungen erlauben.", "No camera access. Please allow it in the app settings."}; break;
             case "noSendApp": v = new String[]{"Нет приложения для отправки", "Keine App zum Senden gefunden", "No app available for sending"}; break;
             default: v = new String[]{"Ошибка: ", "Fehler: ", "Error: "};
         }
