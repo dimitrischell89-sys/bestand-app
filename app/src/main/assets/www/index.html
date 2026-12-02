@@ -196,17 +196,17 @@ $('#q').addEventListener('input',renderAll);
 
 /* edits inside cards */
 $('#list').addEventListener('change',e=>{
-  const t=e.target,card=t.closest('.card');if(!card)return;
+  const inp=e.target,card=inp.closest('.card');if(!card)return;
   const p=P.get(card.dataset.id);if(!p)return;
-  const f=t.dataset.f;
-  if(f==='name'){save({...p,name:t.value.trim()});card.dataset.sig=sig(P.get(p.id));return}
-  const rowEl=t.closest('.row');const i=+rowEl.dataset.i;
+  const f=inp.dataset.f;
+  if(f==='name'){save({...p,name:inp.value.trim()});card.dataset.sig=sig(P.get(p.id));return}
+  const rowEl=inp.closest('.row');const i=+rowEl.dataset.i;
   const rows=cleanRows(p.rows);
   while(rows.length<=i)rows.push({st:'',len:''});
-  rows[i]={...rows[i],[f]:t.value.trim()};
+  rows[i]={...rows[i],[f]:inp.value.trim()};
   save({...p,rows});
   if(!rowEl.classList.contains('blank')&&!rows[i].st&&!rows[i].len){renderCard(P.get(p.id));return}
-  if(rowEl.classList.contains('blank')&&t.value.trim()){
+  if(rowEl.classList.contains('blank')&&inp.value.trim()){
     rowEl.classList.remove('blank');rowEl.lastElementChild.outerHTML=`<button data-a="rm" aria-label="${t('rmRow')}">✕</button>`;
     rowEl.parentElement.insertAdjacentHTML('beforeend',rowHTML({st:'',len:''},i+1,true));
   }
@@ -511,6 +511,8 @@ bakIn.addEventListener('change',async()=>{
 });
 
 /* ---------- start ---------- */
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&document.activeElement&&document.activeElement.tagName==='INPUT')document.activeElement.blur()});
+window.addEventListener('error',e=>toast('Fehler/Ошибка: '+(e.message||'?'),6000));
 applyStatic();
 const SEED=[];
 function startLocal(){
