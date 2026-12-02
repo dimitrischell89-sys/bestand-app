@@ -49,6 +49,7 @@ main{max-width:900px;margin:auto;padding:12px max(4vw,12px);display:grid;gap:12p
 .bar .sec{background:#3a3f45;color:#fff}
 .upd{max-width:900px;margin:10px auto 0;padding:10px 12px;background:var(--y);color:#111;border-radius:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:700;width:calc(100% - 2*max(4vw,12px))}
 .upd[hidden]{display:none}.upd button{background:#111;color:#fff}
+.langs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .note{max-width:900px;margin:0 auto;padding:0 max(4vw,12px);color:var(--mute);font-size:14px}
 .empty{text-align:center;color:var(--mute);padding:40px 0}
 .ov{position:fixed;inset:0;z-index:20;background:rgb(0 0 0/.55);display:none;align-items:flex-end;justify-content:center}
@@ -77,16 +78,16 @@ main{max-width:900px;margin:auto;padding:12px max(4vw,12px);display:grid;gap:12p
 </head>
 <body>
 <header>
-  <div class="top"><h1>Bestand · Profile</h1><button class="more" id="menuBtn" aria-label="Меню">⋯</button></div>
-  <div class="sub" id="sub">Загрузка…</div>
-  <label class="search"><input id="q" type="search" placeholder="Поиск профиля, напр. 200x100" autocomplete="off"></label>
+  <div class="top"><h1>Bestand · Profile</h1><button class="more" id="menuBtn" data-ta="menu" aria-label="Menu">⋯</button></div>
+  <div class="sub" id="sub" data-tx="loading"></div>
+  <label class="search"><input id="q" type="search" data-tp="search" placeholder="" autocomplete="off"></label>
 </header>
 <p class="note" id="warn" hidden></p>
-<div class="upd" id="upd" hidden><span id="updT"></span><button class="pri" id="updB">Обновить</button></div>
-<main id="list"><div class="empty">Загрузка склада…</div></main>
+<div class="upd" id="upd" hidden><span id="updT"></span><button class="pri" id="updB" data-tx="update"></button></div>
+<main id="list"><div class="empty" data-tx="loadingStock"></div></main>
 
 <nav class="bar"><div>
-  <button class="pri" id="addBtn">＋ Профиль</button>
+  <button class="pri" id="addBtn" data-tx="addProfile"></button>
   <button class="sec" id="xlsBtn">Excel</button>
   <button class="sec" id="pdfBtn">PDF</button>
 </div></nav>
@@ -100,6 +101,23 @@ main{max-width:900px;margin:auto;padding:12px max(4vw,12px);display:grid;gap:12p
 <script>
 {
 const $=s=>document.querySelector(s);
+const I18N={"menu": ["Меню", "Menü", "Menu"], "loading": ["Загрузка…", "Laden…", "Loading…"], "search": ["Поиск профиля, напр. 200x100", "Profil suchen, z. B. 200x100", "Search profile, e.g. 200x100"], "update": ["Обновить", "Aktualisieren", "Update"], "loadingStock": ["Загрузка склада…", "Bestand wird geladen…", "Loading stock…"], "addProfile": ["＋ Профиль", "＋ Profil", "＋ Profile"], "saveFail": ["Не сохранилось. Проверьте связь.", "Nicht gespeichert. Verbindung prüfen.", "Not saved. Check your connection."], "quota": ["Хранилище заполнено — удалите лишние профили", "Speicher voll – nicht benötigte Profile löschen", "Storage full – delete unused profiles"], "delFail": ["Не удалось удалить", "Löschen fehlgeschlagen", "Could not delete"], "photo": ["фото", "Foto", "photo"], "qty": ["Шт.", "St.", "Qty"], "len": ["Длина", "Länge", "Length"], "rmRow": ["Удалить строку", "Zeile löschen", "Delete row"], "profileOf": ["Профиль", "Profil", "Profile"], "noName": ["без названия", "ohne Name", "no name"], "nameLbl": ["Название", "Bezeichnung", "Name"], "actions": ["Действия", "Aktionen", "Actions"], "empty": ["Профилей пока нет. Нажмите «＋ Профиль» и сфотографируйте торец.", "Noch keine Profile. Tippe auf „＋ Profil“ und fotografiere die Stirnseite.", "No profiles yet. Tap “＋ Profile” and photograph the cut end."], "notFound": ["Ничего не найдено", "Nichts gefunden", "Nothing found"], "sub": ["{n} {p} · заполнено {f}", "{n} {p} · {f} mit Bestand", "{n} {p} · {f} with stock"], "cancel": ["Отмена", "Abbrechen", "Cancel"], "newPhoto": ["📷 Новое фото", "📷 Neues Foto", "📷 New photo"], "up": ["↑ Выше", "↑ Nach oben", "↑ Move up"], "down": ["↓ Ниже", "↓ Nach unten", "↓ Move down"], "clearQty": ["Очистить количества", "Mengen löschen", "Clear quantities"], "delProfile": ["Удалить профиль", "Profil löschen", "Delete profile"], "close": ["Закрыть", "Schließen", "Close"], "delQ": ["Удалить профиль?", "Profil löschen?", "Delete profile?"], "delText": ["«{name}» и все его количества будут удалены.", "„{name}“ und alle Mengen werden gelöscht.", "“{name}” and all its quantities will be deleted."], "delete": ["Удалить", "Löschen", "Delete"], "stock": ["Склад", "Lager", "Stock"], "onlyFilled": ["В Excel/PDF только профили с количеством", "In Excel/PDF nur Profile mit Bestand", "In Excel/PDF only profiles with stock"], "mailLbl": ["E-mail получателя для «Отправить» (необязательно)", "E-Mail-Empfänger für „Senden“ (optional)", "Recipient e-mail for “Send” (optional)"], "checkUpd": ["🔄 Проверить обновление", "🔄 Nach Updates suchen", "🔄 Check for updates"], "backup": ["💾 Резервная копия (сохранить)", "💾 Sicherung speichern", "💾 Save backup"], "restore": ["📂 Восстановить из копии", "📂 Sicherung wiederherstellen", "📂 Restore backup"], "reset": ["Новая инвентаризация (очистить все количества)", "Neue Inventur (alle Mengen löschen)", "New stocktake (clear all quantities)"], "version": ["Версия", "Version", "Version"], "language": ["Язык", "Sprache", "Language"], "mailSaved": ["E-mail сохранён", "E-Mail gespeichert", "E-mail saved"], "mailDel": ["E-mail удалён", "E-Mail entfernt", "E-mail removed"], "resetQ": ["Очистить все количества?", "Alle Mengen löschen?", "Clear all quantities?"], "resetText": ["Профили и фото останутся, удалятся только количества и длины. Сначала сохраните Excel, если нужен старый учёт.", "Profile und Fotos bleiben, nur Stückzahlen und Längen werden gelöscht. Vorher Excel speichern, wenn die alte Liste gebraucht wird.", "Profiles and photos stay, only quantities and lengths are deleted. Save the Excel first if you need the old list."], "clear": ["Очистить", "Löschen", "Clear"], "cleared": ["Количества очищены", "Mengen gelöscht", "Quantities cleared"], "newPhotoFor": ["Новое фото: ", "Neues Foto: ", "New photo: "], "newProfile": ["Новый профиль", "Neues Profil", "New profile"], "shoot": ["📷 Сфотографировать торец", "📷 Stirnseite fotografieren", "📷 Photograph the cut end"], "shootHint": ["Профиль на светлом фоне, снимать прямо сверху", "Profil auf hellem Untergrund, gerade von oben", "Profile on a light background, shot straight from above"], "gallery": ["🖼 Выбрать из галереи", "🖼 Aus Galerie wählen", "🖼 Choose from gallery"], "namePh": ["напр. 200x100x5", "z. B. 200x100x5", "e.g. 200x100x5"], "save": ["Сохранить", "Speichern", "Save"], "photoFail": ["Фото не открылось, попробуйте ещё раз", "Foto konnte nicht geöffnet werden, bitte erneut versuchen", "Photo could not be opened, please try again"], "dragHint": ["Двигайте пальцем, чтобы сдвинуть. «Авто» снова отцентрирует.", "Mit dem Finger verschieben. „Auto“ zentriert erneut.", "Drag with your finger to move. “Auto” re-centres."], "thr": ["Порог", "Schwelle", "Threshold"], "size": ["Размер", "Größe", "Size"], "tilt": ["Наклон", "Neigung", "Tilt"], "auto": ["◎ Авто", "◎ Auto", "◎ Auto"], "invert": ["◐ Инверсия", "◐ Umkehren", "◐ Invert"], "otherPhoto": ["📷 Другое фото", "📷 Anderes Foto", "📷 Other photo"], "saved": ["Сохранено", "Gespeichert", "Saved"], "send": ["✉️ Отправить (e-mail, WhatsApp…)", "✉️ Senden (E-Mail, WhatsApp…)", "✉️ Send (e-mail, WhatsApp…)"], "saveOpen": ["💾 Сохранить и открыть", "💾 Speichern und öffnen", "💾 Save and open"], "mailTo": ["E-mail получателя: ", "E-Mail-Empfänger: ", "Recipient: "], "sendFail": ["Не удалось отправить", "Senden fehlgeschlagen", "Could not send"], "savedTo": ["Сохранено в Загрузки/Bestand: ", "Gespeichert in Download/Bestand: ", "Saved to Download/Bestand: "], "fileFail": ["Не удалось сохранить файл", "Datei konnte nicht gespeichert werden", "Could not save file"], "noSave": ["Сохранение файлов здесь недоступно.", "Speichern ist hier nicht möglich.", "Saving files is not available here."], "noExport": ["Нет профилей для экспорта", "Keine Profile zum Exportieren", "No profiles to export"], "xlsFail": ["Excel не создан: ", "Excel nicht erstellt: ", "Excel not created: "], "pdfFail": ["PDF не создан: ", "PDF nicht erstellt: ", "PDF not created: "], "checking": ["Проверяю обновления…", "Suche nach Updates…", "Checking for updates…"], "updCheckFail": ["Не удалось проверить обновления. Есть интернет?", "Update-Prüfung fehlgeschlagen. Internet vorhanden?", "Could not check for updates. Are you online?"], "newVersion": ["Новая версия ", "Neue Version ", "New version "], "latest": ["У вас последняя версия", "Du hast die neueste Version", "You have the latest version"], "updFail": ["Обновление не скачалось: ", "Update-Download fehlgeschlagen: ", "Update download failed: "], "restoreQ": ["Восстановить копию?", "Sicherung wiederherstellen?", "Restore backup?"], "restoreText": ["В копии {n} {p}. Текущие данные будут заменены.", "Die Sicherung enthält {n} {p}. Die aktuellen Daten werden ersetzt.", "The backup contains {n} {p}. Current data will be replaced."], "restoreBtn": ["Восстановить", "Wiederherstellen", "Restore"], "restored": ["Копия восстановлена", "Sicherung wiederhergestellt", "Backup restored"], "notBackup": ["Это не файл резервной копии Bestand", "Das ist keine Bestand-Sicherungsdatei", "This is not a Bestand backup file"], "corrupt": ["Данные повреждены — восстановите резервную копию", "Daten beschädigt – bitte Sicherung wiederherstellen", "Data damaged – please restore a backup"], "noConn": ["Нет связи с хранилищем — данные могут быть неактуальны.", "Keine Verbindung zum Speicher – Daten evtl. nicht aktuell.", "No connection to storage – data may be out of date."], "storeErr": ["Хранилище недоступно. Обновите страницу позже.", "Speicher nicht erreichbar. Seite später neu laden.", "Storage unavailable. Reload the page later."]};
+let LANG='ru';
+try{LANG=localStorage.getItem('bst_lang')||''}catch(e){}
+if(!['ru','de','en'].includes(LANG)){const n=(navigator.language||'ru').slice(0,2);LANG=n==='de'?'de':n==='ru'||n==='uk'||n==='be'?'ru':n==='en'?'en':'ru'}
+const LI={ru:0,de:1,en:2};
+const LOC=()=>({ru:'ru-RU',de:'de-DE',en:'en-GB'})[LANG];
+function t(k,v){const e=I18N[k];if(!e)console.warn('i18n missing',k);let s=e?(e[LI[LANG]]??e[0]):k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s}
+function pl(n){if(LANG==='de')return n===1?'Profil':'Profile';if(LANG==='en')return n===1?'profile':'profiles';const a=n%10,b=n%100;return a===1&&b!==11?'профиль':a>=2&&a<=4&&(b<12||b>14)?'профиля':'профилей'}
+function applyStatic(){
+  document.documentElement.lang=LANG;
+  document.querySelectorAll('[data-tx]').forEach(e=>e.textContent=t(e.dataset.tx));
+  document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
+  document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ta)));
+  try{window.Android&&Android.setLang&&Android.setLang(LANG)}catch(e){}
+}
+function setLang(l){LANG=l;try{localStorage.setItem('bst_lang',l)}catch(e){}applyStatic();$('#list').innerHTML='';renderAll();if(!$('#upd').hidden)$('#updB').textContent=t('update')}
+
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const OW=400,OH=280;
 let db=null,col=null,dl=null,local=false;
@@ -121,31 +139,31 @@ function save(p){
   P.set(p.id,{...body,id:p.id});updSub();
   if(local){saveLocal();return Promise.resolve()}
   const ch=(chains.get(p.id)||Promise.resolve()).then(()=>col.doc(p.id).set(body)).catch(e=>{
-    toast(e&&e.code==='quota_exceeded'?'Хранилище заполнено — удалите лишние профили':'Не сохранилось. Проверьте связь.');
+    toast(e&&e.code==='quota_exceeded'?t('quota'):t('saveFail'));
   });
   chains.set(p.id,ch);return ch;
 }
 function del(id){
   P.delete(id);document.getElementById('c_'+id)?.remove();updSub();
   if(local){saveLocal();return}
-  (chains.get(id)||Promise.resolve()).then(()=>col.doc(id).delete()).catch(()=>toast('Не удалось удалить'));
+  (chains.get(id)||Promise.resolve()).then(()=>col.doc(id).delete()).catch(()=>toast(t('delFail')));
 }
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 /* ---------- list rendering ---------- */
-const NOPIC="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 70"><rect width="100" height="70" fill="#fff"/><text x="50" y="40" font-size="10" text-anchor="middle" fill="#888" font-family="sans-serif">📷 фото</text></svg>');
+const nopic=()=>"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 70"><rect width="100" height="70" fill="#fff"/><text x="50" y="40" font-size="10" text-anchor="middle" fill="#888" font-family="sans-serif">📷 '+t('photo')+'</text></svg>');
 function rowHTML(r,i,blank){
   return `<div class="row${blank?' blank':''}" data-i="${i}">
-    <input inputmode="numeric" data-f="st" value="${esc(r.st)}" placeholder="St." aria-label="Штук">
+    <input inputmode="numeric" data-f="st" value="${esc(r.st)}" placeholder="${t('qty')}" aria-label="${t('qty')}">
     <span class="x">×</span>
-    <input inputmode="decimal" data-f="len" value="${esc(r.len)}" placeholder="Länge" aria-label="Длина">
-    ${blank?'<span></span>':'<button data-a="rm" aria-label="Удалить строку">✕</button>'}</div>`;
+    <input inputmode="decimal" data-f="len" value="${esc(r.len)}" placeholder="${t('len')}" aria-label="${t('len')}">
+    ${blank?'<span></span>':`<button data-a="rm" aria-label="${t('rmRow')}">✕</button>`}</div>`;
 }
 function cardHTML(p){
   const rows=cleanRows(p.rows);
-  return `<img class="pic" data-a="photo" alt="Профиль ${esc(p.name)}" src="${p.img&&p.img.startsWith('data:image/')?esc(p.img):NOPIC}">
-  <div class="head"><input class="nm" data-f="name" value="${esc(p.name)}" placeholder="ohne Name" aria-label="Название (Lager)"><button class="more" data-a="menu" aria-label="Действия">⋯</button></div>
-  <div class="qty"><div class="lbl"><span>St.</span><span></span><span>Länge</span><span></span></div>
+  return `<img class="pic" data-a="photo" alt="${t('profileOf')} ${esc(p.name)}" src="${p.img&&p.img.startsWith('data:image/')?esc(p.img):nopic()}">
+  <div class="head"><input class="nm" data-f="name" value="${esc(p.name)}" placeholder="${t('noName')}" aria-label="${t('nameLbl')}"><button class="more" data-a="menu" aria-label="${t('actions')}">⋯</button></div>
+  <div class="qty"><div class="lbl"><span>${t('qty')}</span><span></span><span>${t('len')}</span><span></span></div>
   <div class="rows">${rows.map((r,i)=>rowHTML(r,i,false)).join('')}${rowHTML({st:'',len:''},rows.length,true)}</div></div>`;
 }
 function renderCard(p){
@@ -157,8 +175,8 @@ function matches(p){const q=$('#q').value.trim().toLowerCase().replace(/\s/g,'')
 function renderAll(){
   const list=$('#list');const ps=sorted().filter(matches);
   updSub();
-  if(!P.size){list.innerHTML='<div class="empty">Профилей пока нет. Нажмите «＋ Профиль» и сфотографируйте торец.</div>';return}
-  if(!ps.length){list.innerHTML='<div class="empty">Ничего не найдено</div>';return}
+  if(!P.size){list.innerHTML='<div class="empty">'+esc(t('empty'))+'</div>';return}
+  if(!ps.length){list.innerHTML='<div class="empty">'+esc(t('notFound'))+'</div>';return}
   [...list.children].forEach(c=>{if(!c.classList.contains('card'))c.remove()});
   const keep=new Set(ps.map(p=>'c_'+p.id));
   [...list.children].forEach(c=>{if(!keep.has(c.id))c.remove()});
@@ -172,7 +190,7 @@ function renderAll(){
 }
 function updSub(){
   const n=P.size,f=[...P.values()].filter(filled).length;
-  $('#sub').textContent=`${n} профилей · заполнено ${f} · ${new Date().toLocaleDateString('de-DE')}`;
+  $('#sub').textContent=t('sub',{n,f,p:pl(n)})+' · '+new Date().toLocaleDateString(LOC());
 }
 $('#q').addEventListener('input',renderAll);
 
@@ -189,7 +207,7 @@ $('#list').addEventListener('change',e=>{
   save({...p,rows});
   if(!rowEl.classList.contains('blank')&&!rows[i].st&&!rows[i].len){renderCard(P.get(p.id));return}
   if(rowEl.classList.contains('blank')&&t.value.trim()){
-    rowEl.classList.remove('blank');rowEl.lastElementChild.outerHTML='<button data-a="rm" aria-label="Удалить строку">✕</button>';
+    rowEl.classList.remove('blank');rowEl.lastElementChild.outerHTML=`<button data-a="rm" aria-label="${t('rmRow')}">✕</button>`;
     rowEl.parentElement.insertAdjacentHTML('beforeend',rowHTML({st:'',len:''},i+1,true));
   }
   card.dataset.sig=sig(P.get(p.id));
@@ -219,43 +237,45 @@ function closeSheet(){ov.classList.remove('on');sheet.innerHTML='';editorState=n
 ov.addEventListener('click',e=>{if(e.target===ov)closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))closeSheet()});
 function confirmBox(title,text,okText,fn){
-  openSheet(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="btns"><button id="cNo">Отмена</button><button class="dang" id="cOk">${esc(okText)}</button></div>`);
+  openSheet(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="btns"><button id="cNo">${t('cancel')}</button><button class="dang" id="cOk">${esc(okText)}</button></div>`);
   $('#cNo').onclick=closeSheet;$('#cOk').onclick=()=>{closeSheet();fn()};
 }
 function cardMenu(p){
   const s=sorted(),i=s.findIndex(x=>x.id===p.id);
   openSheet(`<h2>${esc(p.name||'ohne Name')}</h2><div class="list">
-    <button id="mPh">📷 Новое фото</button>
-    <button id="mUp" ${i<=0?'disabled':''}>↑ Выше</button>
-    <button id="mDn" ${i>=s.length-1?'disabled':''}>↓ Ниже</button>
-    <button id="mClr">Очистить количества</button>
-    <button class="dang" id="mDel">Удалить профиль</button>
-    <button id="mX">Закрыть</button></div>`);
+    <button id="mPh">${t('newPhoto')}</button>
+    <button id="mUp" ${i<=0?'disabled':''}>${t('up')}</button>
+    <button id="mDn" ${i>=s.length-1?'disabled':''}>${t('down')}</button>
+    <button id="mClr">${t('clearQty')}</button>
+    <button class="dang" id="mDel">${t('delProfile')}</button>
+    <button id="mX">${t('close')}</button></div>`);
   $('#mX').onclick=closeSheet;
   $('#mPh').onclick=()=>{closeSheet();editor({id:p.id})};
   const swap=j=>{const arr=s.slice();[arr[i],arr[j]]=[arr[j],arr[i]];
     arr.forEach((x,k)=>{if(x.order!==k)save({...x,order:k})});closeSheet();renderAll()};
   $('#mUp').onclick=()=>swap(i-1);$('#mDn').onclick=()=>swap(i+1);
   $('#mClr').onclick=()=>{save({...p,rows:[]});renderCard(P.get(p.id));closeSheet()};
-  $('#mDel').onclick=()=>confirmBox('Удалить профиль?',`«${p.name||'ohne Name'}» и все его количества будут удалены.`,'Удалить',()=>del(p.id));
+  $('#mDel').onclick=()=>confirmBox(t('delQ'),t('delText',{name:p.name||t('noName')}),t('delete'),()=>del(p.id));
 }
 $('#menuBtn').onclick=()=>{
-  openSheet(`<h2>Склад</h2><div class="list">
-    <label class="chk"><input type="checkbox" id="oOnly" ${onlyFilled?'checked':''}> В Excel/PDF только профили с количеством</label>
-    ${window.Android&&Android.sendFile?`<label class="field">E-mail получателя для «Отправить» (необязательно)<input id="oMail" type="email" inputmode="email" autocomplete="email" placeholder="name@firma.de" value="${esc(mailTo)}"></label>`:''}
-    ${hasUpd?'<button id="oUpd">🔄 Проверить обновление</button>':''}
-    <button id="oBak">💾 Резервная копия (сохранить)</button>
-    <button id="oRes">📂 Восстановить из копии</button>
-    <button id="oReset">Новая инвентаризация (очистить все количества)</button>
-    <button id="oX">Закрыть</button>${hasUpd?`<p style="font-size:13px;text-align:center">Версия ${esc(Android.version())}</p>`:''}</div>`);
+  openSheet(`<h2>${t('stock')}</h2>
+    <div class="langs">${['ru','de','en'].map(l=>`<button data-lang="${l}" class="${l===LANG?'pri':''}">${{ru:'Русский',de:'Deutsch',en:'English'}[l]}</button>`).join('')}</div><div class="list">
+    <label class="chk"><input type="checkbox" id="oOnly" ${onlyFilled?'checked':''}> ${t('onlyFilled')}</label>
+    ${window.Android&&Android.sendFile?`<label class="field">${t('mailLbl')}<input id="oMail" type="email" inputmode="email" autocomplete="email" placeholder="name@firma.de" value="${esc(mailTo)}"></label>`:''}
+    ${hasUpd?`<button id="oUpd">${t('checkUpd')}</button>`:''}
+    <button id="oBak">${t('backup')}</button>
+    <button id="oRes">${t('restore')}</button>
+    <button id="oReset">${t('reset')}</button>
+    <button id="oX">${t('close')}</button>${hasUpd?`<p style="font-size:13px;text-align:center">${t('version')} ${esc(Android.version())}</p>`:''}</div>`);
   if(hasUpd)$('#oUpd').onclick=()=>{closeSheet();checkUpd(true)};
-  if($('#oMail'))$('#oMail').onchange=e=>{mailTo=e.target.value.trim();try{localStorage.setItem('bst_mail',mailTo)}catch(_){}toast(mailTo?'E-mail сохранён':'E-mail удалён')};
+  if($('#oMail'))$('#oMail').onchange=e=>{mailTo=e.target.value.trim();try{localStorage.setItem('bst_mail',mailTo)}catch(_){}toast(mailTo?t('mailSaved'):t('mailDel'))};
+  sheet.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{setLang(b.dataset.lang);closeSheet();$('#menuBtn').click()});
   $('#oOnly').onchange=e=>{onlyFilled=e.target.checked;try{localStorage.setItem('bst_only',onlyFilled?'1':'0')}catch(_){}};
   $('#oX').onclick=closeSheet;
   $('#oBak').onclick=()=>{closeSheet();deliver('Bestand_Backup_'+today()+'.json',new Blob([JSON.stringify({app:'bestand',v:1,date:today(),profiles:sorted()})]))};
   $('#oRes').onclick=()=>{closeSheet();bakIn.value='';bakIn.click()};
-  $('#oReset').onclick=()=>confirmBox('Очистить все количества?','Профили и фото останутся, удалятся только St. и Länge. Сначала сохраните Excel, если нужен старый учёт.','Очистить',async()=>{
-    for(const p of sorted())if(cleanRows(p.rows).length)await save({...p,rows:[]});renderAll();toast('Количества очищены');
+  $('#oReset').onclick=()=>confirmBox(t('resetQ'),t('resetText'),t('clear'),async()=>{
+    for(const p of sorted())if(cleanRows(p.rows).length)await save({...p,rows:[]});renderAll();toast(t('cleared'));
   });
 };
 
@@ -265,10 +285,10 @@ const fileIn=$('#file'),galIn=$('#galf');
 function editor(opt){
   editorState={target:opt.id||null,g:null};
   const p=opt.id?P.get(opt.id):null;
-  openSheet(`<h2>${p?'Новое фото: '+esc(p.name||'ohne Name'):'Новый профиль'}</h2>
-    <div id="edBody"><div class="pick" id="pick" role="button" tabindex="0"><b>📷 Сфотографировать торец</b><span>Профиль на светлом фоне, снимать прямо сверху</span></div><button id="gal" style="width:100%;margin-top:8px">🖼 Выбрать из галереи</button></div>
-    ${p?'':'<label class="field">Название (Lager)<input id="edName" placeholder="напр. 200x100x5" autocomplete="off"></label>'}
-    <div class="btns"><button id="edNo">Отмена</button><button class="pri" id="edOk" disabled>Сохранить</button></div>`);
+  openSheet(`<h2>${p?t('newPhotoFor')+esc(p.name||t('noName')):t('newProfile')}</h2>
+    <div id="edBody"><div class="pick" id="pick" role="button" tabindex="0"><b>${t('shoot')}</b><span>${t('shootHint')}</span></div><button id="gal" style="width:100%;margin-top:8px">${t('gallery')}</button></div>
+    ${p?'':`<label class="field">${t('nameLbl')}<input id="edName" placeholder="${t('namePh')}" autocomplete="off"></label>`}
+    <div class="btns"><button id="edNo">${t('cancel')}</button><button class="pri" id="edOk" disabled>${t('save')}</button></div>`);
   $('#pick').onclick=()=>{fileIn.value='';fileIn.click()};
   $('#pick').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click()}};
   $('#gal').onclick=()=>{galIn.value='';galIn.click()};
@@ -288,7 +308,7 @@ const onPick=async e=>{
     gx.putImageData(id,0,0);
     Object.assign(editorState,{gc,gray,w,h,thr:otsu(gray),inv:false,rot:0,fine:0,zoom:1,cx:w/2,cy:h/2,base:1});
     buildEditorUI();autoFit(true);
-  }catch(e){toast('Фото не открылось, попробуйте ещё раз')}
+  }catch(e){toast(t('photoFail'))}
 };
 fileIn.addEventListener('change',onPick);galIn.addEventListener('change',onPick);
 function otsu(g){
@@ -301,11 +321,11 @@ function otsu(g){
 }
 function buildEditorUI(){
   $('#edBody').innerHTML=`<div class="frame" id="frame"><canvas id="out" width="${OW}" height="${OH}"></canvas></div>
-  <p style="font-size:13px">Двигайте пальцем, чтобы сдвинуть. «Авто» снова отцентрирует.</p>
-  <div class="ctl"><span>Порог</span><input type="range" id="sThr" min="10" max="245"></div>
-  <div class="ctl"><span>Размер</span><input type="range" id="sZoom" min="40" max="250" value="100"></div>
-  <div class="ctl"><span>Наклон</span><input type="range" id="sRot" min="-30" max="30" value="0" step="0.5"></div>
-  <div class="btns"><button id="bAuto">◎ Авто</button><button id="bRot">↻ 90°</button><button id="bInv">◐ Инверсия</button><button id="bNew">📷 Другое фото</button></div>`;
+  <p style="font-size:13px">${t('dragHint')}</p>
+  <div class="ctl"><span>${t('thr')}</span><input type="range" id="sThr" min="10" max="245"></div>
+  <div class="ctl"><span>${t('size')}</span><input type="range" id="sZoom" min="40" max="250" value="100"></div>
+  <div class="ctl"><span>${t('tilt')}</span><input type="range" id="sRot" min="-30" max="30" value="0" step="0.5"></div>
+  <div class="btns"><button id="bAuto">${t('auto')}</button><button id="bRot">↻ 90°</button><button id="bInv">${t('invert')}</button><button id="bNew">${t('otherPhoto')}</button></div>`;
   const s=editorState;$('#sThr').value=s.thr;
   $('#sThr').oninput=e=>{s.thr=+e.target.value;draw()};
   $('#sZoom').oninput=e=>{s.zoom=e.target.value/100;draw()};
@@ -373,7 +393,7 @@ function finishEditor(){
     const id=newId();save({id,name,img,order:ord,rows:[]});$('#q').value='';renderAll();
     setTimeout(()=>document.getElementById('c_'+id)?.scrollIntoView({behavior:'smooth',block:'center'}),50);
   }
-  closeSheet();toast('Сохранено');
+  closeSheet();toast(t('saved'));
 }
 $('#addBtn').onclick=()=>editor({});
 
@@ -387,23 +407,23 @@ let mailTo='';try{mailTo=localStorage.getItem('bst_mail')||''}catch(e){}
 async function deliver(name,blob){
   if(dl&&dl.share){
     openSheet(`<h2>${esc(name)}</h2><div class="list">
-      <button class="pri" id="dSend">✉️ Отправить (e-mail, WhatsApp…)</button>
-      <button id="dSave">💾 Сохранить и открыть</button>
-      <button id="dNo">Отмена</button></div>
-      ${mailTo?`<p style="font-size:13px">E-mail получателя: ${esc(mailTo)}</p>`:''}`);
+      <button class="pri" id="dSend">${t('send')}</button>
+      <button id="dSave">${t('saveOpen')}</button>
+      <button id="dNo">${t('cancel')}</button></div>
+      ${mailTo?`<p style="font-size:13px">${t('mailTo')}${esc(mailTo)}</p>`:''}`);
     const kind=name.endsWith('.pdf')?'PDF':name.endsWith('.xlsx')?'Excel':'Backup';
-    $('#dSend').onclick=async()=>{closeSheet();try{await dl.share(name,blob,mailTo,'Bestand '+new Date().toLocaleDateString('de-DE')+' ('+kind+')')}catch(e){toast('Не удалось отправить')}};
-    $('#dSave').onclick=async()=>{closeSheet();try{await dl.save({filename:name,data:blob});toast('Сохранено в Загрузки/Bestand: '+name,4000)}catch(e){toast('Не удалось сохранить файл')}};
+    $('#dSend').onclick=async()=>{closeSheet();try{await dl.share(name,blob,mailTo,'Bestand '+new Date().toLocaleDateString('de-DE')+' ('+kind+')')}catch(e){toast(t('sendFail'))}};
+    $('#dSave').onclick=async()=>{closeSheet();try{await dl.save({filename:name,data:blob});toast(t('savedTo')+name,4000)}catch(e){toast(t('fileFail'))}};
     $('#dNo').onclick=closeSheet;
     return;
   }
-  if(!dl){toast('Сохранение файлов здесь недоступно. Откройте страницу в приложении Claude или браузере.',4500);return}
-  try{await dl.save({filename:name,data:blob});toast('Сохранено в Загрузки/Bestand: '+name,4000)}
-  catch(e){if(e&&e.code==='declined')return;toast(e&&e.code==='host_unavailable'?'Это приложение не умеет сохранять файлы — откройте в браузере':'Не удалось сохранить файл',4000)}
+  if(!dl){toast(t('noSave'),4500);return}
+  try{await dl.save({filename:name,data:blob});toast(t('savedTo')+name,4000)}
+  catch(e){if(e&&e.code==='declined')return;toast(t('fileFail'),4000)}
 }
 function busy(b,on,txt){b.disabled=on;b.textContent=on?'…':txt}
 $('#xlsBtn').onclick=async e=>{
-  const b=e.currentTarget,ps=exportList();if(!ps.length){toast('Нет профилей для экспорта');return}
+  const b=e.currentTarget,ps=exportList();if(!ps.length){toast(t('noExport'));return}
   busy(b,true,'Excel');
   try{
     await loadLib('lib/exceljs.min.js');
@@ -427,11 +447,11 @@ $('#xlsBtn').onclick=async e=>{
     ws.views=[{state:'frozen',ySplit:1}];
     const buf=await wb.xlsx.writeBuffer();
     await deliver('Bestand_'+today()+'.xlsx',new Blob([buf]));
-  }catch(err){toast('Excel не создан: '+(err&&err.message||err),5000)}
+  }catch(err){toast(t('xlsFail')+(err&&err.message||err),5000)}
   busy(b,false,'Excel');
 };
 $('#pdfBtn').onclick=async e=>{
-  const b=e.currentTarget,ps=exportList();if(!ps.length){toast('Нет профилей для экспорта');return}
+  const b=e.currentTarget,ps=exportList();if(!ps.length){toast(t('noExport'));return}
   busy(b,true,'PDF');
   try{
     await loadLib('lib/jspdf.umd.min.js');
@@ -458,22 +478,22 @@ $('#pdfBtn').onclick=async e=>{
     });
     doc.setFontSize(8);doc.setFont('helvetica','normal');doc.text('Seite '+page,L+W,293,{align:'right'});
     await deliver('Bestand_'+today()+'.pdf',doc.output('blob'));
-  }catch(err){toast('PDF не создан: '+(err&&err.message||err),5000)}
+  }catch(err){toast(t('pdfFail')+(err&&err.message||err),5000)}
   busy(b,false,'PDF');
 };
 
 /* ---------- updates ---------- */
 const hasUpd=!!(window.Android&&Android.checkUpdate);
 let updManual=false,updUrl='',updBusy=false;
-function checkUpd(manual){updManual=manual;if(manual)toast('Проверяю обновления…');Android.checkUpdate()}
+function checkUpd(manual){updManual=manual;if(manual)toast(t('checking'));Android.checkUpdate()}
 window.onUpdate=r=>{
-  if(!r||!r.ok){if(updManual)toast('Не удалось проверить обновления. Есть интернет?',4000);return}
+  if(!r||!r.ok){if(updManual)toast(t('updCheckFail'),4000);return}
   try{localStorage.setItem('bst_updchk',String(Date.now()))}catch(e){}
-  if(r.latest>r.current&&r.url){updUrl=r.url;$('#updT').textContent='Новая версия '+r.name;$('#updB').textContent='Обновить';$('#upd').hidden=false}
-  else if(updManual)toast('У вас последняя версия');
+  if(r.latest>r.current&&r.url){updUrl=r.url;$('#updT').textContent=t('newVersion')+r.name;$('#updB').textContent=t('update');$('#upd').hidden=false}
+  else if(updManual)toast(t('latest'));
 };
-window.onUpdateProgress=p=>{if(p<0){updBusy=false;$('#updB').textContent='Обновить';return}$('#updB').textContent=p+' %'};
-window.onUpdateError=m=>{updBusy=false;$('#updB').textContent='Обновить';toast('Обновление не скачалось: '+m,5000)};
+window.onUpdateProgress=p=>{if(p<0){updBusy=false;$('#updB').textContent=t('update');return}$('#updB').textContent=p+' %'};
+window.onUpdateError=m=>{updBusy=false;$('#updB').textContent=t('update');toast(t('updFail')+m,5000)};
 $('#updB').onclick=()=>{if(updBusy||!updUrl)return;updBusy=true;$('#updB').textContent='…';Android.installUpdate(updUrl)};
 if(hasUpd){let last=0;try{last=+localStorage.getItem('bst_updchk')||0}catch(e){}if(Date.now()-last>6*3600e3)setTimeout(()=>checkUpd(false),1500)}
 
@@ -483,19 +503,20 @@ bakIn.addEventListener('change',async()=>{
   const f=bakIn.files&&bakIn.files[0];if(!f)return;
   try{const j=JSON.parse(await f.text());const ps=Array.isArray(j)?j:j.profiles;
     if(!Array.isArray(ps)||!ps.every(p=>p&&typeof p.id==='string'))throw 0;
-    confirmBox('Восстановить копию?',`В копии ${ps.length} профилей. Текущие данные будут заменены.`,'Восстановить',()=>{
+    confirmBox(t('restoreQ'),t('restoreText',{n:ps.length,p:pl(ps.length)}),t('restoreBtn'),()=>{
       P.clear();ps.forEach(p=>P.set(p.id,{id:p.id,name:String(p.name??''),img:typeof p.img==='string'&&p.img.startsWith('data:image/')?p.img:'',order:+p.order||0,rows:cleanRows(p.rows)}));
-      if(local)saveLocal();$('#list').innerHTML='';renderAll();toast('Копия восстановлена');
+      if(local)saveLocal();$('#list').innerHTML='';renderAll();toast(t('restored'));
     });
-  }catch(e){toast('Это не файл резервной копии Bestand',4000)}
+  }catch(e){toast(t('notBackup'),4000)}
 });
 
 /* ---------- start ---------- */
+applyStatic();
 const SEED=[];
 function startLocal(){
   local=true;let raw=null;try{raw=localStorage.getItem('bst_data')}catch(e){}
   if(raw===null){SEED.forEach(p=>P.set(p.id,{...p}));saveLocal()}
-  else{try{JSON.parse(raw).forEach(p=>P.set(p.id,p))}catch(e){toast('Данные повреждены — восстановите резервную копию',6000)}}
+  else{try{JSON.parse(raw).forEach(p=>P.set(p.id,p))}catch(e){toast(t('corrupt'),6000)}}
   renderAll();
 }
 if(window.Android&&Android.saveFile){
@@ -512,7 +533,7 @@ window.appBack=()=>{if(ov.classList.contains('on')){closeSheet();return true}ret
   try{db=await claude.use('db')}catch(e){db=null}
   if(!db){startLocal();return}
   col=db.collection('profiles');
-  const timer=setTimeout(()=>{$('#warn').hidden=false;$('#warn').textContent='Нет связи с хранилищем — данные могут быть неактуальны.'},10000);
+  const timer=setTimeout(()=>{$('#warn').hidden=false;$('#warn').textContent=t('noConn')},10000);
   col.onSnapshot(snap=>{
     if(!snap.metadata.fromCache){clearTimeout(timer);$('#warn').hidden=true}
     snap.docChanges().forEach(ch=>{
@@ -521,7 +542,7 @@ window.appBack=()=>{if(ov.classList.contains('on')){closeSheet();return true}ret
       else P.set(id,{...ch.doc.data(),id});
     });
     renderAll();
-  },err=>{clearTimeout(timer);$('#warn').hidden=false;$('#warn').textContent='Хранилище недоступно: '+(err&&err.code||'ошибка')+'. Обновите страницу позже.'});
+  },err=>{clearTimeout(timer);$('#warn').hidden=false;$('#warn').textContent=t('storeErr')});
 })();
 }
 </script>

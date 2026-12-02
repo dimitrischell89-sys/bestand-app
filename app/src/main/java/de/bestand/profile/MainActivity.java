@@ -165,6 +165,21 @@ public class MainActivity extends Activity {
         return bo.toString("UTF-8");
     }
 
+    private String lang = "ru";
+
+    private String tr(String k) {
+        int i = "de".equals(lang) ? 1 : "en".equals(lang) ? 2 : 0;
+        String[] v;
+        switch (k) {
+            case "saved": v = new String[]{"Сохранено в Загрузки/Bestand: ", "Gespeichert in Download/Bestand: ", "Saved to Download/Bestand: "}; break;
+            case "noInstaller": v = new String[]{"Не удалось открыть установщик: ", "Installer konnte nicht geöffnet werden: ", "Could not open installer: "}; break;
+            case "send": v = new String[]{"Отправить ", "Senden: ", "Send "}; break;
+            case "noSendApp": v = new String[]{"Нет приложения для отправки", "Keine App zum Senden gefunden", "No app available for sending"}; break;
+            default: v = new String[]{"Ошибка: ", "Fehler: ", "Error: "};
+        }
+        return v[i];
+    }
+
     private void toast(final String msg) {
         runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show());
     }
@@ -194,14 +209,19 @@ public class MainActivity extends Activity {
                     try {
                         startActivity(Intent.createChooser(i, name));
                     } catch (ActivityNotFoundException e) {
-                        toast("Сохранено в Загрузки/Bestand: " + name);
+                        toast(tr("saved") + name);
                     }
                 });
                 return true;
             } catch (Exception e) {
-                toast("Ошибка сохранения: " + e.getMessage());
+                toast(tr("err") + e.getMessage());
                 return false;
             }
+        }
+
+        @JavascriptInterface
+        public void setLang(String l) {
+            lang = l == null ? "ru" : l;
         }
 
         @JavascriptInterface
@@ -285,7 +305,7 @@ public class MainActivity extends Activity {
                         try {
                             startActivity(i);
                         } catch (Exception e) {
-                            toast("Не удалось открыть установщик: " + e.getMessage());
+                            toast(tr("noInstaller") + e.getMessage());
                         }
                         js("window.onUpdateProgress&&onUpdateProgress(-1)");
                     });
@@ -318,14 +338,14 @@ public class MainActivity extends Activity {
                     i.setClipData(android.content.ClipData.newRawUri(name, uri));
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     try {
-                        startActivity(Intent.createChooser(i, "Отправить " + name));
+                        startActivity(Intent.createChooser(i, tr("send") + name));
                     } catch (Exception e) {
-                        toast("Нет приложения для отправки");
+                        toast(tr("noSendApp"));
                     }
                 });
                 return true;
             } catch (Exception e) {
-                toast("Ошибка: " + e.getMessage());
+                toast(tr("err") + e.getMessage());
                 return false;
             }
         }
@@ -350,7 +370,7 @@ public class MainActivity extends Activity {
                 });
                 return true;
             } catch (Exception e) {
-                toast("Ошибка: " + e.getMessage());
+                toast(tr("err") + e.getMessage());
                 return false;
             }
         }
