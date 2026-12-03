@@ -142,6 +142,8 @@ const toast=(t,ms=2600)=>{const e=$('#toast');e.textContent=t;e.classList.add('o
 const sorted=()=>[...P.values()].sort((a,b)=>(a.order??0)-(b.order??0)||String(a.name).localeCompare(String(b.name)));
 const cleanRows=r=>(r||[]).map(x=>({st:String(x.st??'').trim(),len:String(x.len??'').trim()})).filter(x=>x.st||x.len);
 const filled=p=>cleanRows(p.rows).length>0;
+const lenNum=r=>{const v=parseFloat(String(r.len).replace(',','.'));return isNaN(v)?-1:v};
+const byLen=rows=>rows.slice().sort((a,b)=>lenNum(b)-lenNum(a));
 const sig=p=>JSON.stringify([p.name,p.img,cleanRows(p.rows)]);
 
 /* ---------- storage ---------- */
@@ -232,6 +234,8 @@ $('#list').addEventListener('keydown',e=>{
 });
 $('#list').addEventListener('focusout',e=>{
   const card=e.target.closest('.card');
+  if(card&&!card.contains(e.relatedTarget)){setTimeout(()=>{if(card.contains(document.activeElement))return;const p=P.get(card.dataset.id);if(!p)return;
+    const r=cleanRows(p.rows),sr=byLen(r);if(JSON.stringify(r)!==JSON.stringify(sr)){save({...p,rows:sr});renderCard(P.get(p.id))}},50)}
   if(card&&card._pending&&!card.contains(e.relatedTarget)){const p=P.get(card.dataset.id);if(p)setTimeout(()=>{if(!card.contains(document.activeElement))renderCard(p)},0)}
 });
 $('#list').addEventListener('click',e=>{
@@ -463,7 +467,7 @@ $('#xlsBtn').onclick=async e=>{
     ws.addRow(head);
     const bd={style:'thin'},border={top:bd,left:bd,bottom:bd,right:bd};
     ps.forEach((p,k)=>{
-      const vals=['',num(p.name)];cleanRows(p.rows).forEach(r=>vals.push(r.st===''?'':num(r.st),r.len===''?'':num(r.len)));
+      const vals=['',num(p.name)];byLen(cleanRows(p.rows)).forEach(r=>vals.push(r.st===''?'':num(r.st),r.len===''?'':num(r.len)));
       const row=ws.addRow(vals);row.height=72;
       if(p.img&&p.img.startsWith('data:image/png')){
         const id=wb.addImage({base64:p.img,extension:'png'});
@@ -500,7 +504,7 @@ $('#pdfBtn').onclick=async e=>{
       if(p.img&&p.img.startsWith('data:image/png'))doc.addImage(p.img,'PNG',L+1.5,y+1.5,cI-3,(cI-3)*0.7);
       doc.setFontSize(10);doc.text(doc.splitTextToSize(String(p.name||''),cN-2),L+cI+cN/2,y+RH/2,{align:'center',baseline:'middle'});
       x=L+cI+cN;doc.setFontSize(10);
-      cleanRows(p.rows).forEach((r,i)=>{doc.text(String(r.st),x+cols[2+i*2]/2,y+RH/2,{align:'center',baseline:'middle'});x+=cols[2+i*2];
+      byLen(cleanRows(p.rows)).forEach((r,i)=>{doc.text(String(r.st),x+cols[2+i*2]/2,y+RH/2,{align:'center',baseline:'middle'});x+=cols[2+i*2];
         doc.text(String(r.len),x+cols[3+i*2]/2,y+RH/2,{align:'center',baseline:'middle'});x+=cols[3+i*2]});
       y+=RH;
     });
