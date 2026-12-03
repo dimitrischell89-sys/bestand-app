@@ -604,7 +604,7 @@ async function renderTape(p,H){
   await loadLib('lib/JsBarcode.all.min.js');
   const code=p.codes[0],pad=Math.max(2,Math.round(H*0.055)),nameF=Math.round(H*0.22),txtF=Math.round(H*0.13);
   const bc=document.createElement('canvas');
-  JsBarcode(bc,code,{format:'CODE128',width:2,height:100,margin:0,fontSize:Math.max(8,txtF),font:'sans-serif',fontOptions:'bold',textMargin:1,displayValue:H>=48});
+  JsBarcode(bc,code,{format:'CODE128',width:code.length<=12?3:2,height:100,margin:0,fontSize:Math.max(8,txtF),font:'sans-serif',fontOptions:'bold',textMargin:1,displayValue:H>=48});
   const img=p.img&&p.img.startsWith('data:image/')?await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=p.img}):null;
   const name=String(p.name||'');
   const c=document.createElement('canvas'),x=c.getContext('2d');

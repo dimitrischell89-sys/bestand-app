@@ -320,6 +320,9 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 try {
                     IntentIntegrator ii = new IntentIntegrator(MainActivity.this);
+                    ii.setCaptureActivity(ScanActivity.class);
+                    ii.setDesiredBarcodeFormats(IntentIntegrator.CODE_128, IntentIntegrator.QR_CODE, IntentIntegrator.EAN_13,
+                            IntentIntegrator.EAN_8, IntentIntegrator.UPC_A, IntentIntegrator.CODE_39, IntentIntegrator.DATA_MATRIX, IntentIntegrator.ITF);
                     ii.setPrompt(tr("scanPrompt"));
                     ii.setBeepEnabled(true);
                     ii.setOrientationLocked(false);
