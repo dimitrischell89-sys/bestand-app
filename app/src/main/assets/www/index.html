@@ -569,7 +569,7 @@ window.onScan=code=>{
   $('#scN').onclick=()=>{closeSheet();editor({code})};
   $('#scX').onclick=closeSheet;
 };
-if(window.Android&&Android.scan){$('#scanBtn').hidden=false;$('.bar div').classList.add('four');$('#scanBtn').onclick=()=>{scanFor=null;Android.scan()}}
+if(window.Android&&Android.scan){$('#scanBtn').hidden=false;$('.bar div').classList.add('four');$('#scanBtn').onclick=()=>{scanFor=null;if(INV.active){invScan();return}if(PLACE){placeScan();return}Android.scan()}}
 
 /* ---------- own codes & labels ---------- */
 const okCode=c=>/^[\x20-\x7E]{1,40}$/.test(c);
@@ -801,7 +801,7 @@ function placeScanned(code){
   if(LC.has(code)){PLACE=code;toast(t('locNow',{name:locName(code)}),2500)}
   else if(PC.has(code)){const x=PC.get(code);movePiece(code,PLACE);placeN++;toast(t('placeOk',{name:pcName(x),loc:locName(PLACE)}),2500)}
   else toast(t('invUnknown',{code}),3000);
-  updPlaceBar();setTimeout(()=>{if(placeLoop)placeScan()},700);
+  updPlaceBar();setTimeout(()=>{if(placeLoop)placeScan()},450);
 }
 function moveSheet(pcode){
   const ls=[...LC.values()].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
@@ -953,14 +953,14 @@ function updInvBar(){const b=$('#invBar');b.hidden=!INV.active;if(INV.active)$('
 function invScan(){if(!(window.Android&&Android.scan))return;invLoop=true;scanFor=null;Android.scan()}
 function startInv(){INV={active:true,started:Date.now(),seen:[]};saveInv();updInvBar();toast(t('invHint'),5000);setTimeout(invScan,600)}
 function invScanned(code){
-  if(LC.has(code)){INV.loc=code;saveInv();toast(t('locNow',{name:LC.get(code).name}),2500);updInvBar();setTimeout(()=>{if(invLoop)invScan()},700);return}
+  if(LC.has(code)){INV.loc=code;saveInv();toast(t('locNow',{name:LC.get(code).name}),2500);updInvBar();setTimeout(()=>{if(invLoop)invScan()},450);return}
   const x=PC.get(code);
   if(x&&INV.loc){INV.locs=INV.locs||{};INV.locs[code]=INV.loc;saveInv()}
   if(!x){toast(t('invUnknown',{code}),3000)}
   else{const nm=pcName(x);
     if(INV.seen.includes(code))toast(t('invDup',{name:nm}),2500);
     else{INV.seen.push(code);saveInv();toast(t('invOk',{name:nm,n:INV.seen.length}),2500)}}
-  updInvBar();setTimeout(()=>{if(invLoop)invScan()},700);
+  updInvBar();setTimeout(()=>{if(invLoop)invScan()},450);
 }
 function invCalc(){
   const seen=new Set(INV.seen),all=[...PC.values()];
