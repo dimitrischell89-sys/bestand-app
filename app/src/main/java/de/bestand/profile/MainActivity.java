@@ -449,7 +449,9 @@ public class MainActivity extends Activity {
                     if (email != null && email.contains("@")) {
                         i.putExtra(Intent.EXTRA_EMAIL, new String[]{email.trim()});
                     }
-                    i.setClipData(android.content.ClipData.newRawUri(name, uri));
+                    i.setClipData(new android.content.ClipData(new android.content.ClipDescription(name, new String[]{mime}),
+                            new android.content.ClipData.Item(uri)));
+                    i.putExtra(Intent.EXTRA_TITLE, name);
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     try {
                         startActivity(Intent.createChooser(i, tr("send") + name));
@@ -479,6 +481,8 @@ public class MainActivity extends Activity {
                     Intent i = new Intent(Intent.ACTION_SEND);
                     i.setType(mime);
                     i.putExtra(Intent.EXTRA_STREAM, uri);
+                    i.setClipData(new android.content.ClipData(new android.content.ClipDescription(name, new String[]{mime}),
+                            new android.content.ClipData.Item(uri)));
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     startActivity(Intent.createChooser(i, name));
                 });
