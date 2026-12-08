@@ -325,7 +325,7 @@ public class MainActivity extends Activity {
                             IntentIntegrator.EAN_8, IntentIntegrator.UPC_A, IntentIntegrator.CODE_39, IntentIntegrator.DATA_MATRIX, IntentIntegrator.ITF);
                     ii.setPrompt(tr("scanPrompt"));
                     ii.setBeepEnabled(true);
-                    ii.setOrientationLocked(false);
+                    ii.setOrientationLocked(true);
                     ii.initiateScan();
                 } catch (Exception e) {
                     toast(tr("err") + e.getMessage());
