@@ -143,6 +143,73 @@ public class PTouch {
         return r;
     }
 
+    public interface Progress {
+        void page(int done);
+    }
+
+    /**
+     * Prints several labels in ONE job (pages separated by 0x0C), so the tape is not fed
+     * and cut extra between labels. Returns the number of pages reported as printed.
+     */
+    public static int printMulti(java.util.List<byte[]> pages, int widthMm, Progress cb) throws Exception {
+        if (pages.isEmpty()) throw new Exception("EMPTY");
+        BluetoothDevice d = findPrinter();
+        int done = 0;
+        try (BluetoothSocket s = connect(d)) {
+            OutputStream out = s.getOutputStream();
+            InputStream in = s.getInputStream();
+            requestStatus(out);
+            byte[] st = readStatus(in, 4000);
+            if (st != null) {
+                String err = errorText(st);
+                if (err != null) throw new Exception(err);
+            }
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            b.write(new byte[]{0x1B, 0x69, 0x61, 0x01});                     // raster mode
+            for (int p = 0; p < pages.size(); p++) {
+                byte[] lines = pages.get(p);
+                int n = lines.length / 16;
+                b.write(new byte[]{0x1B, 0x69, 0x7A, (byte) 0x84, 0x00, (byte) widthMm, 0x00,
+                        (byte) (n & 0xFF), (byte) ((n >> 8) & 0xFF), (byte) ((n >> 16) & 0xFF), (byte) ((n >> 24) & 0xFF),
+                        (byte) (p == 0 ? 0 : 1), 0x00});                       // print information (page 0 = first)
+                b.write(new byte[]{0x1B, 0x69, 0x4D, 0x40});                 // auto cut
+                b.write(new byte[]{0x1B, 0x69, 0x4B, 0x08});                 // no chain printing
+                b.write(new byte[]{0x1B, 0x69, 0x64, 0x0E, 0x00});           // margin 2 mm
+                b.write(new byte[]{0x4D, 0x02});                             // TIFF compression
+                for (int i = 0; i < n; i++) {
+                    boolean empty = true;
+                    for (int k = 0; k < 16; k++) if (lines[i * 16 + k] != 0) { empty = false; break; }
+                    if (empty) b.write(0x5A);
+                    else {
+                        b.write(new byte[]{0x47, 0x11, 0x00, 0x0F});
+                        b.write(lines, i * 16, 16);
+                    }
+                }
+                b.write(p == pages.size() - 1 ? 0x1A : 0x0C);                // last: print+feed, else: print page
+            }
+            out.write(b.toByteArray());
+            out.flush();
+            long end = System.currentTimeMillis() + 15000 + 8000L * pages.size();
+            while (System.currentTimeMillis() < end && done < pages.size()) {
+                byte[] r = readStatus(in, 1500);
+                if (r == null) continue;
+                int type = r[18] & 0xFF;
+                if (type == 0x01) {
+                    done++;
+                    if (cb != null) cb.page(done);
+                } else if (type == 0x02) {
+                    String err = errorText(r);
+                    Exception e = new Exception(err == null ? "PRINT_ERROR" : err);
+                    throw e;
+                }
+            }
+            Thread.sleep(500);
+        } catch (Exception e) {
+            throw new Exception(e.getMessage() + "|" + done);
+        }
+        return done;
+    }
+
     /**
      * Prints one label. lines = raster lines, 16 bytes each (128 pins, MSB first = pin 0),
      * one line per dot along the tape.

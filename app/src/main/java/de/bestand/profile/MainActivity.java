@@ -296,6 +296,35 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void ptPrintMulti(final String json, final int widthMm) {
+            withBt(() -> new Thread(() -> {
+                JSONObject r = new JSONObject();
+                try {
+                    JSONArray arr = new JSONArray(json);
+                    java.util.List<byte[]> pages = new java.util.ArrayList<>();
+                    for (int i = 0; i < arr.length(); i++) pages.add(Base64.decode(arr.getString(i), Base64.DEFAULT));
+                    int done = PTouch.printMulti(pages, widthMm, n -> js("window.onPtProgress&&onPtProgress(" + n + ")"));
+                    r.put("ok", true);
+                    r.put("step", "print");
+                    r.put("done", done);
+                    r.put("multi", true);
+                } catch (Exception e) {
+                    try {
+                        String m = String.valueOf(e.getMessage());
+                        int bar = m.lastIndexOf('|');
+                        r.put("ok", false);
+                        r.put("step", "print");
+                        r.put("multi", true);
+                        r.put("error", bar >= 0 ? m.substring(0, bar) : m);
+                        r.put("done", bar >= 0 ? Integer.parseInt(m.substring(bar + 1)) : 0);
+                    } catch (Exception ignored) {
+                    }
+                }
+                js("window.onPt&&onPt(" + r.toString() + ")");
+            }).start());
+        }
+
+        @JavascriptInterface
         public void ptPrint(final String b64, final int widthMm) {
             withBt(() -> new Thread(() -> {
                 JSONObject r = new JSONObject();

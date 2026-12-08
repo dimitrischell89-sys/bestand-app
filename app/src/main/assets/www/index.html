@@ -686,11 +686,18 @@ async function ptNext(){
   const st=ptState;if(!st)return;
   if(st.i>=st.list.length){st.busy=false;closeSheet();ptState=null;toast(t('ptDone',{n:st.list.length}),3500);return}
   st.busy=true;$('#ptGo').disabled=true;$('#ptMsg').textContent=t('ptPrinting',{i:st.i+1,n:st.list.length});
-  const pr=st.printer,c=await renderTape(st.list[st.i],pr.pins);
+  const pr=st.printer;
+  if(Android.ptPrintMulti){
+    const pages=[];for(let k=st.i;k<st.list.length;k++){const c=await renderTape(st.list[k],pr.pins);pages.push(b64u8(toLines(c,pr.margin,ptMirror)))}
+    st.batchStart=st.i;Android.ptPrintMulti(JSON.stringify(pages),pr.widthMm);return;
+  }
+  const c=await renderTape(st.list[st.i],pr.pins);
   Android.ptPrint(b64u8(toLines(c,pr.margin,ptMirror)),pr.widthMm);
 }
+window.onPtProgress=n=>{const st=ptState;if(!st||!$('#ptMsg'))return;const i=Math.min(st.list.length,(st.batchStart||0)+n+1);$('#ptMsg').textContent=t('ptPrinting',{i,n:st.list.length})};
 window.onPt=async r=>{
   const st=ptState;if(!st||!$('#ptMsg'))return;
+  if(r&&r.multi&&r.step==='print'){if(r.ok){st.i=st.list.length;ptNext();return}st.i=(st.batchStart||0)+(+r.done||0)}
   if(!r||!r.ok){st.busy=false;st.printer=r&&r.step==='status'?null:st.printer;$('#ptMsg').textContent=ptErr(r&&r.error||'?');$('#ptGo').disabled=false;$('#ptGo').textContent=t('ptRetry');if(r&&r.step==='print')st.retryPrint=true;return}
   if(r.step==='status'){
     st.printer=r;$('#ptMsg').textContent=t('ptReady',{name:r.name,mm:r.widthMm});
